@@ -545,35 +545,156 @@
       ctx.restore();
     }
 
+    // 厚涂粗描边「黑金涂鸦篮球战车」（带大灯光束、宽胎、尾翼与蓝色氮气尾焰）
     _drawCar(ctx, car) {
       const p = this.worldToScreen(car.x, car.z);
-      const w = 48 * p.scale;
-      const h = 74 * p.scale;
+      const w = 52 * p.scale;
+      const h = 84 * p.scale;
+      const now = performance.now() * 0.001;
+
       ctx.save();
       ctx.translate(p.x, p.y);
 
-      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      // 1. 车头前方双大灯锥形光束（加色混合）
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const sx of [-w * 0.3, w * 0.3]) {
+        const beam = ctx.createLinearGradient(sx, -h * 0.52, sx, -h * 1.45);
+        beam.addColorStop(0, 'rgba(254, 240, 138, 0.72)');
+        beam.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(sx - w * 0.08, -h * 0.5);
+        ctx.lineTo(sx + w * 0.08, -h * 0.5);
+        ctx.lineTo(sx + w * 0.28, -h * 1.45);
+        ctx.lineTo(sx - w * 0.28, -h * 1.45);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 2. 地面深色接触投影
+      ctx.fillStyle = 'rgba(10, 15, 28, 0.42)';
       ctx.beginPath();
-      ctx.roundRect(-w * 0.56, -h * 0.44, w * 1.12, h * 0.96, 10);
+      ctx.roundRect(-w * 0.6, -h * 0.46, w * 1.2, h * 0.98, 12);
       ctx.fill();
 
-      const carGrad = ctx.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
-      carGrad.addColorStop(0, '#15803d');
-      carGrad.addColorStop(0.5, '#4ade80');
-      carGrad.addColorStop(1, '#166534');
-      ctx.fillStyle = carGrad;
-      ctx.strokeStyle = '#0f172a';
+      // 3. 四只加宽越野轮胎
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 2;
+      const tireW = w * 0.2;
+      const tireH = h * 0.24;
+      for (const tx of [-w * 0.56, w * 0.36]) {
+        for (const ty of [-h * 0.36, h * 0.16]) {
+          ctx.beginPath();
+          ctx.roundRect(tx, ty, tireW, tireH, 4);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // 4. 车尾双排气管蓝色氮气火焰
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const flameH = (18 + Math.sin(now * 45 + car.uid) * 7) * p.scale;
+      for (const fx of [-w * 0.2, w * 0.2]) {
+        const fGrad = ctx.createLinearGradient(fx, h * 0.48, fx, h * 0.48 + flameH);
+        fGrad.addColorStop(0, '#ffffff');
+        fGrad.addColorStop(0.4, '#38bdf8');
+        fGrad.addColorStop(1, 'rgba(59, 130, 246, 0)');
+        ctx.fillStyle = fGrad;
+        ctx.beginPath();
+        ctx.moveTo(fx - w * 0.09, h * 0.48);
+        ctx.lineTo(fx + w * 0.09, h * 0.48);
+        ctx.lineTo(fx, h * 0.48 + flameH);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 5. 流线型黑金跑车主体（厚涂渐变 + 深棕粗描边）
+      const bodyGrad = ctx.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
+      bodyGrad.addColorStop(0, '#1e293b');
+      bodyGrad.addColorStop(0.25, '#334155');
+      bodyGrad.addColorStop(0.5, '#475569');
+      bodyGrad.addColorStop(0.75, '#334155');
+      bodyGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = '#1c1008';
       ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 9);
+      ctx.moveTo(-w * 0.42, -h * 0.48);
+      ctx.quadraticCurveTo(0, -h * 0.56, w * 0.42, -h * 0.48);
+      ctx.lineTo(w * 0.5, -h * 0.1);
+      ctx.lineTo(w * 0.48, h * 0.45);
+      ctx.quadraticCurveTo(0, h * 0.52, -w * 0.48, h * 0.45);
+      ctx.lineTo(-w * 0.5, -h * 0.1);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(-w * 0.36, -h * 0.25, w * 0.72, h * 0.22);
+      // 6. 中央双条金色赛车拉花
       ctx.fillStyle = '#facc15';
-      ctx.fillRect(-w * 0.55, -h * 0.56, w * 1.1, h * 0.14);
-      ctx.strokeRect(-w * 0.55, -h * 0.56, w * 1.1, h * 0.14);
+      ctx.fillRect(-w * 0.13, -h * 0.48, w * 0.09, h * 0.94);
+      ctx.fillRect(w * 0.04, -h * 0.48, w * 0.09, h * 0.94);
+
+      // 7. 炫蓝反光前挡风玻璃 + 敞篷驾驶舱
+      const glassGrad = ctx.createLinearGradient(0, -h * 0.24, 0, h * 0.08);
+      glassGrad.addColorStop(0, '#7dd3fc');
+      glassGrad.addColorStop(0.5, '#0284c7');
+      glassGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = glassGrad;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(-w * 0.34, -h * 0.22, w * 0.68, h * 0.34, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // 挡风玻璃斜向高光
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.22, -h * 0.18);
+      ctx.lineTo(-w * 0.06, -h * 0.05);
+      ctx.stroke();
+
+      // 8. 引擎盖橙色篮球徽章
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.34, w * 0.14, 0, Math.PI * 2);
+      ctx.fillStyle = '#f97316';
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#2b1810';
+      ctx.stroke();
+
+      // 9. 重装黄金防撞撞角（车头）+ 碳纤维大尾翼（车尾）
+      const plowGrad = ctx.createLinearGradient(-w * 0.56, 0, w * 0.56, 0);
+      plowGrad.addColorStop(0, '#d97706');
+      plowGrad.addColorStop(0.5, '#fef08a');
+      plowGrad.addColorStop(1, '#b45309');
+      ctx.fillStyle = plowGrad;
+      ctx.strokeStyle = '#2b1810';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.56, -h * 0.44);
+      ctx.lineTo(0, -h * 0.58);
+      ctx.lineTo(w * 0.56, -h * 0.44);
+      ctx.lineTo(w * 0.46, -h * 0.36);
+      ctx.lineTo(0, -h * 0.46);
+      ctx.lineTo(-w * 0.46, -h * 0.36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 车尾红色大尾翼 + 双刹车灯
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.roundRect(-w * 0.52, h * 0.36, w * 1.04, h * 0.1, 3);
+      ctx.fill();
+      ctx.stroke();
+
       ctx.restore();
     }
 

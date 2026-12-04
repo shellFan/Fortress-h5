@@ -37,18 +37,18 @@
   ];
 
   const ENEMIES = {
-    zombie: { id: 'zombie', name: '练习鸡', hp: 52, speed: 2.05, damage: 10, xp: 14, radius: 0.56, color: '#facc15', scale: 1.0 },
-    runner: { id: 'runner', name: '铁山靠快鸡', hp: 34, speed: 3.45, damage: 8, xp: 14, radius: 0.46, color: '#fb923c', scale: 0.88 },
-    brute: { id: 'brute', name: '篮板重甲鸡', hp: 165, speed: 1.35, damage: 18, xp: 28, radius: 0.78, color: '#60a5fa', scale: 1.32 },
-    hazmat: { id: 'hazmat', name: '荧光尖叫鸡', hp: 78, speed: 1.85, damage: 14, xp: 20, radius: 0.58, color: '#a3e635', scale: 1.06 },
-    boss: { id: 'boss', name: '巨无霸黑金鸡王', hp: 2200, speed: 0.92, damage: 45, xp: 140, radius: 1.45, color: '#1e293b', scale: 2.1, isBoss: true }
+    zombie: { id: 'zombie', name: '练习鸡', hp: 105, speed: 1.95, damage: 10, xp: 14, radius: 0.56, color: '#facc15', scale: 1.0 },
+    runner: { id: 'runner', name: '铁山靠快鸡', hp: 72, speed: 3.2, damage: 8, xp: 14, radius: 0.46, color: '#fb923c', scale: 0.88 },
+    brute: { id: 'brute', name: '篮板重甲鸡', hp: 310, speed: 1.3, damage: 18, xp: 28, radius: 0.78, color: '#60a5fa', scale: 1.32 },
+    hazmat: { id: 'hazmat', name: '荧光尖叫鸡', hp: 145, speed: 1.8, damage: 14, xp: 20, radius: 0.58, color: '#a3e635', scale: 1.06 },
+    boss: { id: 'boss', name: '巨无霸黑金鸡王', hp: 3600, speed: 0.88, damage: 45, xp: 140, radius: 1.45, color: '#1e293b', scale: 2.1, isBoss: true }
   };
 
   const STAGES = [
     {
       stage: 1,
       name: '街头半场热身',
-      hpScale: 1.0,
+      hpScale: 0.92,
       waves: [
         { count: 16, interval: 0.65, mix: ['zombie', 'zombie', 'runner'] },
         { count: 24, interval: 0.52, mix: ['zombie', 'runner', 'zombie'] },
@@ -62,7 +62,7 @@
     {
       stage: 2,
       name: '地下潮酷球馆',
-      hpScale: 1.85,
+      hpScale: 1.35,
       waves: [
         { count: 20, interval: 0.58, mix: ['zombie', 'runner', 'brute'] },
         { count: 28, interval: 0.46, mix: ['zombie', 'hazmat', 'runner'] },
@@ -76,7 +76,7 @@
     {
       stage: 3,
       name: '选秀狂欢舞台',
-      hpScale: 3.4,
+      hpScale: 2.2,
       waves: [
         { count: 24, interval: 0.52, mix: ['zombie', 'brute', 'runner'] },
         { count: 32, interval: 0.42, mix: ['runner', 'brute', 'hazmat'] },
@@ -90,7 +90,7 @@
     {
       stage: 4,
       name: '万人巨星体育馆',
-      hpScale: 5.2,
+      hpScale: 3.3,
       waves: [
         { count: 28, interval: 0.46, mix: ['runner', 'brute', 'hazmat'] },
         { count: 36, interval: 0.38, mix: ['brute', 'hazmat', 'runner'] },
@@ -104,7 +104,7 @@
     {
       stage: 5,
       name: '终极巅峰总决赛',
-      hpScale: 7.4,
+      hpScale: 4.5,
       waves: [
         { count: 32, interval: 0.42, mix: ['runner', 'brute', 'hazmat'] },
         { count: 40, interval: 0.35, mix: ['brute', 'hazmat', 'runner'] },
