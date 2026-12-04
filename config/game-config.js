@@ -29,91 +29,180 @@
     { id: 'up_frost', skillId: 'frost', name: '绝对零度冰场', rarity: 'purple', requiresSkill: 'frost', desc: '冰暴范围 +35%，伤害 +55%，冷却缩短 20%', maxPicks: 3, apply: (s) => { s.skillLevels.frost++; s.skillMods.frostDmg += 0.55; s.skillMods.frostCd *= 0.8; } },
     { id: 'unlock_laser', skillId: 'laser', name: '聚光镭射炮', rarity: 'purple', desc: '舞台高能紫光纵深横扫，瞬间清空一整列敌人', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.laser = 1; } },
     { id: 'up_laser', skillId: 'laser', name: '双倍聚光灯', rarity: 'gold', requiresSkill: 'laser', desc: '聚光镭射伤害 +55%，光束数量 +1 道', maxPicks: 3, apply: (s) => { s.skillLevels.laser++; s.skillMods.laserCount += 1; s.skillMods.laserDmg += 0.55; } },
-    { id: 'unlock_car', skillId: 'car', name: '潮车全线漂移', rarity: 'purple', desc: '呼叫涂鸦敞篷潮车全速冲锋，碾压并击飞成排敌人', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.car = 1; } },
+    { id: 'unlock_car', skillId: 'car', name: '潮车全线漂移', rarity: 'purple', desc: '呼叫黑金涂鸦潮车全速冲锋，碾压并击飞成排敌人', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.car = 1; } },
     { id: 'up_car', skillId: 'car', name: '豪华漂移车队', rarity: 'gold', requiresSkill: 'car', desc: '每次额外出动 +1 辆潮车，撞击伤害 +45%', maxPicks: 3, apply: (s) => { s.skillLevels.car++; s.skillMods.carCount += 1; s.skillMods.carDmg += 0.45; } },
     { id: 'unlock_lightning', skillId: 'lightning', name: '电音连锁闪电', rarity: 'blue', desc: '释放狂暴电音闪电，在敌群中连续跳跃电击 5 次', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.lightning = 1; } },
     { id: 'up_lightning', skillId: 'lightning', name: '狂欢雷暴节拍', rarity: 'purple', requiresSkill: 'lightning', desc: '闪电弹射目标 +3，伤害 +50%，冷却缩短 18%', maxPicks: 3, apply: (s) => { s.skillLevels.lightning++; s.skillMods.lightningChains += 3; s.skillMods.lightningDmg += 0.5; } },
     { id: 'wall_repair', skillId: 'gun', name: '舞台紧急加固', rarity: 'blue', desc: '立即恢复防线 35% 耐久，最大耐久 +20%', maxPicks: 2, apply: (s) => { s.maxHp = Math.round(s.maxHp * 1.2); s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * 0.35)); } }
   ];
 
+  // 魔性鸡仔家族（含打篮球、唱、跳、中分头、背带裤 + 4种特色小Boss + 第4关超级大Boss）
   const ENEMIES = {
-    zombie: { id: 'zombie', name: '练习鸡', hp: 105, speed: 1.95, damage: 10, xp: 14, radius: 0.56, color: '#facc15', scale: 1.0 },
-    runner: { id: 'runner', name: '铁山靠快鸡', hp: 72, speed: 3.2, damage: 8, xp: 14, radius: 0.46, color: '#fb923c', scale: 0.88 },
-    brute: { id: 'brute', name: '篮板重甲鸡', hp: 310, speed: 1.3, damage: 18, xp: 28, radius: 0.78, color: '#60a5fa', scale: 1.32 },
-    hazmat: { id: 'hazmat', name: '荧光尖叫鸡', hp: 145, speed: 1.8, damage: 14, xp: 20, radius: 0.58, color: '#a3e635', scale: 1.06 },
-    boss: { id: 'boss', name: '巨无霸黑金鸡王', hp: 3600, speed: 0.88, damage: 45, xp: 140, radius: 1.45, color: '#1e293b', scale: 2.1, isBoss: true }
+    zombie: { id: 'zombie', spriteKey: 'zombie', name: '练习鸡', hp: 96, speed: 1.9, damage: 9, xp: 11, radius: 0.54, color: '#facc15', scale: 1.0 },
+    baller: { id: 'baller', spriteKey: 'runner', name: '打篮球的鸡', hp: 115, speed: 2.35, damage: 10, xp: 13, radius: 0.56, color: '#fb923c', scale: 1.04 },
+    singer: { id: 'singer', spriteKey: 'hazmat', name: '唱的鸡', hp: 108, speed: 1.85, damage: 12, xp: 13, radius: 0.56, color: '#a3e635', scale: 1.02 },
+    dancer: { id: 'dancer', spriteKey: 'runner', name: '跳的鸡', hp: 82, speed: 2.85, damage: 9, xp: 12, radius: 0.5, color: '#f472b6', scale: 0.96, zigzag: true },
+    parted: { id: 'parted', spriteKey: 'zombie', name: '中分头的鸡', hp: 128, speed: 2.1, damage: 11, xp: 14, radius: 0.56, color: '#e2e8f0', scale: 1.06 },
+    suspender: { id: 'suspender', spriteKey: 'brute', name: '背带裤的鸡', hp: 245, speed: 1.45, damage: 16, xp: 20, radius: 0.72, color: '#60a5fa', scale: 1.25 },
+    brute: { id: 'brute', spriteKey: 'brute', name: '篮板重甲鸡', hp: 290, speed: 1.3, damage: 18, xp: 22, radius: 0.76, color: '#60a5fa', scale: 1.3 },
+
+    // 每关小 Boss（体型 1.65x，带专属出场台词与头顶气泡）
+    mini_baller: {
+      id: 'mini_baller',
+      spriteKey: 'runner',
+      name: '运球鸡队长',
+      hp: 1550,
+      speed: 1.12,
+      damage: 28,
+      xp: 90,
+      radius: 1.12,
+      color: '#f97316',
+      scale: 1.68,
+      isBoss: true,
+      isMiniBoss: true,
+      bannerText: '小BOSS登场：练习时长两年半 · 运球鸡队长！',
+      quotes: ['练习时长两年半！', '看我运球过人！', '你干嘛～哎呦！']
+    },
+    mini_singer: {
+      id: 'mini_singer',
+      spriteKey: 'hazmat',
+      name: '灵魂麦霸鸡',
+      hp: 1850,
+      speed: 1.08,
+      damage: 30,
+      xp: 100,
+      radius: 1.12,
+      color: '#a3e635',
+      scale: 1.68,
+      isBoss: true,
+      isMiniBoss: true,
+      bannerText: '小BOSS登场：你干嘛～哎呦 · 灵魂麦霸鸡！',
+      quotes: ['你干嘛～哎呦！', '唱一首给你听♪', '别打我麦克风！']
+    },
+    mini_dancer: {
+      id: 'mini_dancer',
+      spriteKey: 'runner',
+      name: '铁山靠舞王鸡',
+      hp: 2100,
+      speed: 1.25,
+      damage: 32,
+      xp: 110,
+      radius: 1.12,
+      color: '#f472b6',
+      scale: 1.68,
+      zigzag: true,
+      isBoss: true,
+      isMiniBoss: true,
+      bannerText: '小BOSS登场：铁山靠舞王鸡 · 丝滑登场！',
+      quotes: ['铁山靠警告！', '看我丝滑舞步～', '哎呦！踩我脚了！']
+    },
+    mini_suspender: {
+      id: 'mini_suspender',
+      spriteKey: 'brute',
+      name: '中分背带裤队长',
+      hp: 2600,
+      speed: 1.02,
+      damage: 36,
+      xp: 120,
+      radius: 1.18,
+      color: '#60a5fa',
+      scale: 1.75,
+      isBoss: true,
+      isMiniBoss: true,
+      bannerText: '小BOSS登场：中分背带裤队长 · 终极压阵！',
+      quotes: ['背带裤一穿谁都不爱', '别弄乱我中分！', '练习时长两年半！']
+    },
+
+    // 第 4 关超级大 Boss（黑金皇冠红墨镜鸡王！）
+    boss: {
+      id: 'boss',
+      spriteKey: 'boss',
+      name: '巨无霸黑金鸡王',
+      hp: 4200,
+      speed: 0.85,
+      damage: 48,
+      xp: 180,
+      radius: 1.48,
+      color: '#1e293b',
+      scale: 2.25,
+      isBoss: true,
+      isMegaBoss: true,
+      bannerText: '大BOSS警报：巨无霸黑金鸡王 · 你干嘛～哎呦！',
+      quotes: ['你干嘛～哎呦！', '练习时长两年半！', '全员鸡仔给我上！', '哎呦！别打皇冠！']
+    }
   };
 
+  // 5 关完整设计：大幅增加鸡的数量，每关都有专属小 Boss，第 4 关出超级大 Boss！
   const STAGES = [
     {
       stage: 1,
       name: '街头半场热身',
-      hpScale: 0.92,
+      hpScale: 0.78,
       waves: [
-        { count: 16, interval: 0.65, mix: ['zombie', 'zombie', 'runner'] },
-        { count: 24, interval: 0.52, mix: ['zombie', 'runner', 'zombie'] },
-        { count: 30, interval: 0.44, mix: ['zombie', 'runner', 'brute'] },
-        { count: 34, interval: 0.40, mix: ['zombie', 'runner', 'hazmat', 'brute'] },
-        { count: 24, interval: 0.45, mix: ['zombie', 'runner', 'brute'], boss: true }
+        { count: 24, interval: 0.42, mix: ['zombie', 'baller', 'parted'] },
+        { count: 34, interval: 0.34, mix: ['zombie', 'baller', 'dancer', 'parted'] },
+        { count: 42, interval: 0.28, mix: ['baller', 'singer', 'dancer', 'parted'] },
+        { count: 48, interval: 0.25, mix: ['baller', 'singer', 'dancer', 'suspender'] },
+        { count: 36, interval: 0.28, mix: ['baller', 'parted', 'dancer'], bossType: 'mini_baller' }
       ],
-      clearRewardGold: 220,
+      clearRewardGold: 240,
       clearRewardGems: 35
     },
     {
       stage: 2,
       name: '地下潮酷球馆',
-      hpScale: 1.35,
+      hpScale: 1.15,
       waves: [
-        { count: 20, interval: 0.58, mix: ['zombie', 'runner', 'brute'] },
-        { count: 28, interval: 0.46, mix: ['zombie', 'hazmat', 'runner'] },
-        { count: 34, interval: 0.38, mix: ['runner', 'brute', 'hazmat'] },
-        { count: 38, interval: 0.36, mix: ['brute', 'hazmat', 'runner', 'zombie'] },
-        { count: 28, interval: 0.40, mix: ['brute', 'hazmat', 'runner'], boss: true }
+        { count: 30, interval: 0.38, mix: ['zombie', 'singer', 'baller', 'parted'] },
+        { count: 40, interval: 0.30, mix: ['singer', 'dancer', 'baller', 'suspender'] },
+        { count: 48, interval: 0.25, mix: ['singer', 'dancer', 'parted', 'suspender'] },
+        { count: 54, interval: 0.22, mix: ['singer', 'baller', 'suspender', 'brute'] },
+        { count: 40, interval: 0.26, mix: ['singer', 'dancer', 'suspender'], bossType: 'mini_singer' }
       ],
-      clearRewardGold: 320,
+      clearRewardGold: 340,
       clearRewardGems: 45
     },
     {
       stage: 3,
       name: '选秀狂欢舞台',
-      hpScale: 2.2,
+      hpScale: 1.85,
       waves: [
-        { count: 24, interval: 0.52, mix: ['zombie', 'brute', 'runner'] },
-        { count: 32, interval: 0.42, mix: ['runner', 'brute', 'hazmat'] },
-        { count: 38, interval: 0.35, mix: ['brute', 'hazmat', 'runner'] },
-        { count: 42, interval: 0.32, mix: ['brute', 'hazmat', 'runner'] },
-        { count: 30, interval: 0.38, mix: ['brute', 'hazmat', 'runner'], boss: true }
+        { count: 36, interval: 0.34, mix: ['dancer', 'baller', 'parted', 'suspender'] },
+        { count: 46, interval: 0.27, mix: ['dancer', 'singer', 'suspender', 'brute'] },
+        { count: 54, interval: 0.23, mix: ['dancer', 'parted', 'suspender', 'singer'] },
+        { count: 60, interval: 0.20, mix: ['dancer', 'baller', 'suspender', 'brute'] },
+        { count: 44, interval: 0.24, mix: ['dancer', 'suspender', 'parted'], bossType: 'mini_dancer' }
       ],
-      clearRewardGold: 460,
-      clearRewardGems: 60
+      clearRewardGold: 480,
+      clearRewardGems: 65
     },
     {
       stage: 4,
-      name: '万人巨星体育馆',
-      hpScale: 3.3,
+      name: '万人巨星体育馆（大BOSS）',
+      hpScale: 2.35,
       waves: [
-        { count: 28, interval: 0.46, mix: ['runner', 'brute', 'hazmat'] },
-        { count: 36, interval: 0.38, mix: ['brute', 'hazmat', 'runner'] },
-        { count: 44, interval: 0.32, mix: ['brute', 'hazmat', 'runner'] },
-        { count: 48, interval: 0.28, mix: ['brute', 'hazmat', 'runner'] },
-        { count: 34, interval: 0.34, mix: ['brute', 'hazmat', 'runner'], boss: true }
+        { count: 40, interval: 0.30, mix: ['baller', 'singer', 'dancer', 'parted'] },
+        { count: 50, interval: 0.25, mix: ['parted', 'suspender', 'dancer', 'brute'] },
+        { count: 58, interval: 0.21, mix: ['baller', 'singer', 'suspender', 'brute'] },
+        { count: 64, interval: 0.19, mix: ['parted', 'dancer', 'suspender', 'brute'] },
+        { count: 48, interval: 0.23, mix: ['baller', 'singer', 'dancer', 'suspender'], bossType: 'boss' }
       ],
-      clearRewardGold: 620,
-      clearRewardGems: 85
+      clearRewardGold: 680,
+      clearRewardGems: 95
     },
     {
       stage: 5,
       name: '终极巅峰总决赛',
-      hpScale: 4.5,
+      hpScale: 3.1,
       waves: [
-        { count: 32, interval: 0.42, mix: ['runner', 'brute', 'hazmat'] },
-        { count: 40, interval: 0.35, mix: ['brute', 'hazmat', 'runner'] },
-        { count: 48, interval: 0.28, mix: ['brute', 'hazmat', 'runner'] },
-        { count: 52, interval: 0.26, mix: ['brute', 'hazmat', 'runner'] },
-        { count: 38, interval: 0.30, mix: ['brute', 'hazmat', 'runner'], boss: true }
+        { count: 44, interval: 0.28, mix: ['parted', 'suspender', 'baller', 'dancer'] },
+        { count: 54, interval: 0.23, mix: ['singer', 'dancer', 'suspender', 'brute'] },
+        { count: 62, interval: 0.19, mix: ['parted', 'baller', 'suspender', 'brute'] },
+        { count: 68, interval: 0.17, mix: ['singer', 'dancer', 'parted', 'suspender'] },
+        { count: 52, interval: 0.21, mix: ['parted', 'suspender', 'baller', 'dancer'], bossType: 'mini_suspender' }
       ],
-      clearRewardGold: 880,
-      clearRewardGems: 130
+      clearRewardGold: 920,
+      clearRewardGems: 140
     }
   ];
 

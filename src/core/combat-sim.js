@@ -139,26 +139,32 @@
         const typeId = w.mix[Math.floor(this.rng() * w.mix.length)];
         this.spawnQueue.push({ typeId, delay: w.interval });
       }
-      if (w.boss) {
-        this.spawnQueue.push({ typeId: 'boss', delay: 1.2 });
+      const bossKey = w.bossType || (w.boss ? 'boss' : null);
+      if (bossKey) {
+        this.spawnQueue.push({ typeId: bossKey, delay: 1.0 });
       }
-      this.spawnTimer = 0.35;
+      this.spawnTimer = 0.25;
+      const bossDef = bossKey ? Config.ENEMIES[bossKey] : null;
       this.pushEvent('wave_start', {
         wave: wIdx + 1,
         totalWaves: this.stageConfig.waves.length,
-        hasBoss: !!w.boss
+        hasBoss: !!bossKey,
+        bannerText: bossDef && bossDef.bannerText ? bossDef.bannerText : null
       });
     }
 
     _spawnEnemy(typeId) {
       const tpl = Config.ENEMIES[typeId] || Config.ENEMIES.zombie;
-      const waveScale = 1 + this.waveIndex * 0.26;
+      const waveScale = 1 + this.waveIndex * 0.24;
       const hp = Math.round(tpl.hp * this.stageConfig.hpScale * waveScale);
-      const x = (this.rng() * 2 - 1) * (tpl.isBoss ? 1.8 : 5.4);
+      const x = (this.rng() * 2 - 1) * (tpl.isBoss ? 1.5 : 5.4);
       const e = {
         uid: this._seq++,
         typeId,
+        spriteKey: tpl.spriteKey || typeId,
+        name: tpl.name,
         x,
+        baseX: x,
         z: -25 - this.rng() * 2.5,
         hp,
         maxHp: hp,
@@ -168,7 +174,13 @@
         radius: tpl.radius,
         color: tpl.color,
         scale: tpl.scale,
+        zigzag: !!tpl.zigzag,
         isBoss: !!tpl.isBoss,
+        isMiniBoss: !!tpl.isMiniBoss,
+        isMegaBoss: !!tpl.isMegaBoss,
+        quotes: tpl.quotes || null,
+        activeQuote: tpl.quotes ? tpl.quotes[0] : null,
+        quoteTimer: tpl.quotes ? 2.8 : 0,
         slowTimer: 0,
         slowFactor: 0,
         freezeTimer: 0,
@@ -676,6 +688,18 @@
         }
 
         e.z += e.speed * (1 - e.slowFactor) * dt;
+        // 跳的鸡 & 舞王小Boss：蛇皮 S 型舞步走位！
+        if (e.zigzag) {
+          e.x = Math.max(-5.4, Math.min(5.4, e.baseX + Math.sin(this.runTime * 4.2 + e.uid) * 1.4));
+        }
+        // Boss 头顶搞笑台词气泡轮播
+        if (e.quotes && e.quotes.length > 0) {
+          e.quoteTimer -= dt;
+          if (e.quoteTimer <= 0) {
+            e.quoteTimer = 3.2;
+            e.activeQuote = e.quotes[Math.floor(this.rng() * e.quotes.length)];
+          }
+        }
         if (e.z >= 0.8) {
           this.hp = Math.max(0, this.hp - e.damage);
           this.pushEvent('wall_hit', { damage: e.damage, hp: this.hp, maxHp: this.maxHp });

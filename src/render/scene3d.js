@@ -403,31 +403,43 @@
       ctx.restore();
     }
 
-    // 渲染高清真透明厚涂敌人精灵 + 专属装备/受击/冰冻
+    // 渲染高清真透明厚涂敌人精灵 + 5种魔性特色配件（篮球/麦克风音符/舞步圈/中分/背带裤）+ Boss台词气泡
     _drawEnemy(ctx, e, runTime) {
       const p = this.worldToScreen(e.x, e.z);
-      const baseSize = (e.isBoss ? 124 : 52 * e.scale) * p.scale;
-      const waddle = e.freezeTimer > 0 ? 0 : Math.sin(runTime * 11 + e.uid) * 0.12;
-      const bounce = e.freezeTimer > 0 ? 0 : Math.abs(Math.sin(runTime * 11 + e.uid)) * 5 * p.scale;
+      const baseSize = (e.isMegaBoss ? 132 : e.isMiniBoss ? 92 : 52 * e.scale) * p.scale;
+      const waddleSpeed = e.zigzag ? 16 : 11;
+      const waddleAmp = e.zigzag ? 0.24 : 0.12;
+      const waddle = e.freezeTimer > 0 ? 0 : Math.sin(runTime * waddleSpeed + e.uid) * waddleAmp;
+      const bounce = e.freezeTimer > 0 ? 0 : Math.abs(Math.sin(runTime * waddleSpeed + e.uid)) * (e.zigzag ? 8 : 5) * p.scale;
 
       ctx.save();
       ctx.translate(p.x, p.y);
 
-      // 地面接触投影 + Boss 领域光环
-      ctx.beginPath();
-      ctx.ellipse(0, 4 * p.scale, baseSize * 0.42, baseSize * 0.17, 0, 0, Math.PI * 2);
-      ctx.fillStyle = e.isBoss ? 'rgba(239, 68, 68, 0.42)' : 'rgba(15, 23, 42, 0.34)';
-      ctx.fill();
-      if (e.isBoss) {
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#facc15';
+      // 地面接触投影 + 跳的鸡霓虹舞池圈 + Boss 领域光环
+      if (e.typeId === 'dancer' || e.typeId === 'mini_dancer') {
+        ctx.beginPath();
+        ctx.ellipse(0, 4 * p.scale, baseSize * 0.56, baseSize * 0.22, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(236, 72, 153, 0.35)';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#f472b6';
         ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(0, 4 * p.scale, baseSize * 0.44, baseSize * 0.18, 0, 0, Math.PI * 2);
+        ctx.fillStyle = e.isBoss ? 'rgba(239, 68, 68, 0.42)' : 'rgba(15, 23, 42, 0.34)';
+        ctx.fill();
+        if (e.isBoss) {
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = e.isMegaBoss ? '#facc15' : '#fb923c';
+          ctx.stroke();
+        }
       }
 
       ctx.translate(0, -baseSize * 0.46 - bounce);
       ctx.rotate(waddle);
 
-      const sprite = this.sprites[e.typeId] || this.sprites.zombie;
+      const sprite = this.sprites[e.spriteKey || e.typeId] || this.sprites.zombie;
       if (sprite) {
         const aspect = sprite.width / sprite.height;
         const dh = baseSize;
@@ -445,18 +457,95 @@
         ctx.restore();
       }
 
-      // 铁山靠快鸡：叠加飘动红色运动头带
-      if (e.typeId === 'runner') {
-        ctx.fillStyle = '#ef4444';
+      // 1. 中分头的鸡 / 中分背带裤队长：飘逸银灰中分大刘海
+      if (e.typeId === 'parted' || e.typeId === 'mini_suspender') {
+        const sway = Math.sin(runTime * 10 + e.uid) * 2.5;
+        ctx.fillStyle = '#e2e8f0';
         ctx.strokeStyle = '#2b1810';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.roundRect(-baseSize * 0.3, -baseSize * 0.28, baseSize * 0.6, baseSize * 0.11, 3);
+        ctx.moveTo(-baseSize * 0.34, -baseSize * 0.16);
+        ctx.quadraticCurveTo(-baseSize * 0.22 + sway, -baseSize * 0.52, 0, -baseSize * 0.3);
+        ctx.quadraticCurveTo(baseSize * 0.22 + sway, -baseSize * 0.52, baseSize * 0.34, -baseSize * 0.16);
+        ctx.quadraticCurveTo(baseSize * 0.14, -baseSize * 0.34, 0, -baseSize * 0.22);
+        ctx.quadraticCurveTo(-baseSize * 0.14, -baseSize * 0.34, -baseSize * 0.34, -baseSize * 0.16);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
       }
 
-      // 篮板重甲鸡：手举反光玻璃篮球板盾牌
+      // 2. 背带裤的鸡 / 中分背带裤队长：标志性黑灰背带裤 + 亮闪闪金扣
+      if (e.typeId === 'suspender' || e.typeId === 'mini_suspender') {
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(-baseSize * 0.28, baseSize * 0.14, baseSize * 0.56, baseSize * 0.26, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = Math.max(3, baseSize * 0.08);
+        ctx.beginPath();
+        ctx.moveTo(-baseSize * 0.15, -baseSize * 0.04);
+        ctx.lineTo(-baseSize * 0.13, baseSize * 0.18);
+        ctx.moveTo(baseSize * 0.15, -baseSize * 0.04);
+        ctx.lineTo(baseSize * 0.13, baseSize * 0.18);
+        ctx.stroke();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(-baseSize * 0.13, baseSize * 0.18, Math.max(2.5, baseSize * 0.05), 0, Math.PI * 2);
+        ctx.arc(baseSize * 0.13, baseSize * 0.18, Math.max(2.5, baseSize * 0.05), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. 打篮球的鸡 / 运球鸡队长：身侧上下弹跳的橙色卡通篮球
+      if (e.typeId === 'baller' || e.typeId === 'mini_baller') {
+        const dribbleY = Math.abs(Math.sin(runTime * 10 + e.uid)) * baseSize * 0.24;
+        const bx = baseSize * 0.38;
+        const by = baseSize * 0.18 - dribbleY;
+        const br = baseSize * 0.17;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fillStyle = '#f97316';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#2b1810';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(bx - br, by);
+        ctx.lineTo(bx + br, by);
+        ctx.moveTo(bx, by - br);
+        ctx.lineTo(bx, by + br);
+        ctx.stroke();
+      }
+
+      // 4. 唱的鸡 / 灵魂麦霸鸡：手持闪亮麦克风 + 飘浮彩色音符
+      if (e.typeId === 'singer' || e.typeId === 'mini_singer') {
+        const mx = -baseSize * 0.34;
+        const my = baseSize * 0.06;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = Math.max(2.5, baseSize * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(mx, my + baseSize * 0.18);
+        ctx.lineTo(mx, my);
+        ctx.stroke();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(mx, my - baseSize * 0.04, baseSize * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const noteFloat = ((runTime * 22 + e.uid * 9) % 18);
+        ctx.fillStyle = '#fde047';
+        ctx.font = `900 ${Math.max(11, Math.round(baseSize * 0.24))}px sans-serif`;
+        ctx.fillText('♪', -baseSize * 0.48, -baseSize * 0.25 - noteFloat);
+        ctx.fillStyle = '#f472b6';
+        ctx.fillText('♫', baseSize * 0.28, -baseSize * 0.32 - ((noteFloat + 9) % 18));
+      }
+
+      // 5. 篮板重甲鸡：手举反光玻璃篮球板盾牌
       if (e.typeId === 'brute') {
         const sw = baseSize * 0.88;
         const sh = baseSize * 0.48;
@@ -470,6 +559,22 @@
         ctx.strokeStyle = '#ef4444';
         ctx.lineWidth = 2.5;
         ctx.strokeRect(-sw * 0.24, baseSize * 0.17, sw * 0.48, sh * 0.48);
+      }
+
+      // 6. 小 Boss 专属闪亮小金冠
+      if (e.isMiniBoss) {
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#2b1810';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-baseSize * 0.22, -baseSize * 0.42);
+        ctx.lineTo(-baseSize * 0.16, -baseSize * 0.64);
+        ctx.lineTo(0, -baseSize * 0.52);
+        ctx.lineTo(baseSize * 0.16, -baseSize * 0.64);
+        ctx.lineTo(baseSize * 0.22, -baseSize * 0.42);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
       }
 
       // 冰冻晶块包裹
@@ -486,18 +591,52 @@
       ctx.restore();
 
       // 精致立体血条
-      const barW = (e.isBoss ? 92 : 38) * p.scale;
-      const barH = e.isBoss ? 9 : 5.5;
-      const barY = p.y - baseSize * 0.98 - bounce;
+      const barW = (e.isMegaBoss ? 104 : e.isMiniBoss ? 72 : 38) * p.scale;
+      const barH = e.isBoss ? 8.5 : 5.5;
+      const barY = p.y - baseSize * 1.02 - bounce;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
       ctx.beginPath();
       ctx.roundRect(p.x - barW * 0.5, barY, barW, barH, 3);
       ctx.fill();
       const ratio = Math.max(0, e.hp / e.maxHp);
-      ctx.fillStyle = e.isBoss ? '#ef4444' : '#22c55e';
+      ctx.fillStyle = e.isMegaBoss ? '#ef4444' : e.isMiniBoss ? '#f97316' : '#22c55e';
       ctx.beginPath();
       ctx.roundRect(p.x - barW * 0.5 + 1, barY + 1, Math.max(0, (barW - 2) * ratio), barH - 2, 2);
       ctx.fill();
+
+      // Boss 头顶漫画风搞笑对话气泡（「你干嘛～哎呦！」「练习时长两年半！」等）
+      if (e.isBoss && e.activeQuote) {
+        ctx.save();
+        ctx.font = '900 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+        const tw = ctx.measureText(e.activeQuote).width;
+        const bw = tw + 18;
+        const bh = 24;
+        const bx = Math.max(8, Math.min(this.w - bw - 8, p.x - bw * 0.5));
+        const by = barY - bh - 10;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // 气泡小尖角
+        ctx.beginPath();
+        ctx.moveTo(p.x - 5, by + bh);
+        ctx.lineTo(p.x + 5, by + bh);
+        ctx.lineTo(p.x, by + bh + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(e.activeQuote, bx + bw * 0.5, by + bh * 0.5 + 0.5);
+        ctx.restore();
+      }
     }
 
     // 立体高光旋转卡通篮球子弹
