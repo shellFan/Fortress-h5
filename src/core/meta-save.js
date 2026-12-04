@@ -9,29 +9,20 @@
     root.IronBastion.MetaSave = factory(root.IronBastion.Config, root.IronBastion.Bridge);
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Config, Bridge) {
-  const SAVE_KEY = 'iron_bastion_save_v1';
+  const SAVE_KEY = 'iron_bastion_horde_save_v2';
 
   function createDefaultSave() {
     return {
-      gold: 160,
-      gems: 50,
+      gold: 200,
+      gems: 60,
       highestStage: 1,
       selectedStage: 1,
       themeId: 'military',
       adFree: false,
       starterBuff: false,
       purchasedPacks: {},
-      upgrades: {
-        atk: 0,
-        hp: 0,
-        gold: 0,
-        crit: 0
-      },
-      stats: {
-        totalKills: 0,
-        totalRuns: 0,
-        adsWatched: 0
-      }
+      upgrades: { atk: 0, hp: 0, crit: 0, cd: 0 },
+      stats: { totalKills: 0, totalRuns: 0, adsWatched: 0 }
     };
   }
 
@@ -49,7 +40,6 @@
         this.data = Object.assign(createDefaultSave(), parsed);
         this.data.upgrades = Object.assign(createDefaultSave().upgrades, parsed.upgrades || {});
         this.data.stats = Object.assign(createDefaultSave().stats, parsed.stats || {});
-        this.data.purchasedPacks = parsed.purchasedPacks || {};
       } catch (_) {}
     }
 
@@ -77,16 +67,16 @@
       this.data.gold -= cost;
       this.data.upgrades[upgradeId] = lv + 1;
       this.save();
-      return { ok: true, level: lv + 1, cost };
+      return { ok: true, level: lv + 1 };
     }
 
     getBonuses() {
       const u = this.data.upgrades;
       return {
-        atkMult: 1 + (u.atk || 0) * 0.12 + (this.data.starterBuff ? 0.15 : 0),
-        hpMult: 1 + (u.hp || 0) * 0.18,
-        startGoldBonus: (u.gold || 0) * 2,
-        critBonus: (u.crit || 0) * 0.04
+        atkMult: 1 + (u.atk || 0) * 0.15 + (this.data.starterBuff ? 0.2 : 0),
+        hpMult: 1 + (u.hp || 0) * 0.20,
+        critBonus: (u.crit || 0) * 0.05,
+        cdMult: Math.max(0.5, 1 - (u.cd || 0) * 0.05)
       };
     }
 

@@ -9,38 +9,23 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   return {
     id: 'military',
-    name: '钢铁堡垒 · 末日防线',
-    shortName: '军事末日',
-    subtitle: '3D 战车拼装 · 肉鸽割草守城',
+    name: '绝地防线',
+    shortName: '昼间末日防线',
+    subtitle: '重装火力防线 · 爽感技能割草',
     palette: {
-      sky: 0x161d24,
-      fog: 0x1b242c,
-      ground: 0x2a3138,
-      road: 0x39414a,
-      laneLine: 0x5c6670,
-      fortressBody: 0x3f5143,
-      fortressTrim: 0xd99b26,
-      fortressGlow: 0x38bdf8,
-      ambientLight: 0x9bb3c9,
-      dirLight: 0xfff1d6,
-      uiAccent: '#f59e0b',
-      uiAccent2: '#22c55e',
-      uiBg: '#0f1419'
-    },
-    weaponNames: {
-      gatling: '加特林机炮',
-      rocket: '蜂巢火箭炮',
-      tesla: '特斯拉电弧塔',
-      frost: '液氮冰霜炮',
-      laser: '轨道脉冲激光',
-      ammo: '高爆弹药箱'
-    },
-    enemyNames: {
-      grunt: '感染行尸',
-      runner: '狂暴猎手',
-      shield: '防暴重装尸',
-      spitter: '酸液喷吐者',
-      boss: '暴君装甲巨兽'
+      sky: 0x87a8c4,
+      fog: 0x9cb4c8,
+      ground: 0x8b8473,
+      road: 0x565c63,
+      roadEdge: 0xd9a036,
+      wallBody: 0x626b73,
+      wallTrim: 0xe59f28,
+      wallGlow: 0x38bdf8,
+      ambientSky: 0xdceeff,
+      ambientGround: 0x6b6052,
+      sunColor: 0xfff5e0,
+      uiAccent: '#f97316',
+      uiAccent2: '#22c55e'
     }
   };
 });

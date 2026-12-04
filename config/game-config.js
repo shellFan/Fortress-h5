@@ -6,391 +6,346 @@
     root.IronBastion.Config = factory();
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
-  const WEAPONS = {
-    gatling: {
-      id: 'gatling',
-      icon: '🔫',
-      role: 'dps',
-      color: 0xf59e0b,
-      badgeColor: '#f59e0b',
-      cost: 4,
-      damage: 14,
-      fireRate: 3.4, // shots/sec
-      range: 24,
-      projectileSpeed: 28,
-      splash: 0,
-      pierce: 0,
-      slow: 0,
-      chain: 0,
-      desc: '高频连射，单点压制主力'
+  // 5大主动协同技能 + 主枪线
+  const SKILLS = {
+    gun: {
+      id: 'gun',
+      name: '重装机枪',
+      tag: '核心主炮',
+      color: '#f59e0b',
+      hex: 0xf59e0b,
+      maxLevel: 8
     },
-    rocket: {
-      id: 'rocket',
-      icon: '🚀',
-      role: 'aoe',
-      color: 0xef4444,
-      badgeColor: '#ef4444',
-      cost: 6,
-      damage: 38,
-      fireRate: 0.9,
-      range: 25,
-      projectileSpeed: 18,
-      splash: 2.8,
-      pierce: 0,
-      slow: 0,
-      chain: 0,
-      desc: '范围爆破，专克密集尸潮'
-    },
-    tesla: {
-      id: 'tesla',
-      icon: '⚡',
-      role: 'chain',
-      color: 0x38bdf8,
-      badgeColor: '#38bdf8',
-      cost: 6,
-      damage: 20,
-      fireRate: 1.5,
-      range: 22,
-      projectileSpeed: 36,
-      splash: 0,
-      pierce: 0,
-      slow: 0,
-      chain: 3,
-      desc: '连锁电弧，同时电击3个目标'
+    thermo: {
+      id: 'thermo',
+      name: '温压弹',
+      tag: '火焰爆破',
+      color: '#ef4444',
+      hex: 0xef4444,
+      cooldown: 4.0,
+      damage: 78,
+      radius: 3.4,
+      burnDps: 24,
+      maxLevel: 5
     },
     frost: {
       id: 'frost',
-      icon: '❄️',
-      role: 'cc',
-      color: 0x67e8f9,
-      badgeColor: '#06b6d4',
-      cost: 5,
-      damage: 13,
-      fireRate: 1.4,
-      range: 23,
-      projectileSpeed: 22,
-      splash: 2.2,
-      pierce: 0,
-      slow: 0.42,
-      chain: 0,
-      desc: '范围减速42%，大幅延缓敌军'
+      name: '冰暴发生器',
+      tag: '范围冰冻',
+      color: '#06b6d4',
+      hex: 0x38bdf8,
+      cooldown: 5.2,
+      damage: 48,
+      radius: 3.8,
+      slow: 0.55,
+      freezeSec: 1.5,
+      maxLevel: 5
     },
     laser: {
       id: 'laser',
-      icon: '🔦',
-      role: 'pierce',
-      color: 0xc084fc,
-      badgeColor: '#a855f7',
-      cost: 7,
-      damage: 30,
-      fireRate: 1.35,
-      range: 26,
-      projectileSpeed: 42,
-      splash: 0,
-      pierce: 3,
-      slow: 0,
-      chain: 0,
-      desc: '高能贯穿，直线穿透3名敌人'
+      name: '高能射线',
+      tag: '纵深贯穿',
+      color: '#a855f7',
+      hex: 0xc084fc,
+      cooldown: 4.8,
+      damage: 96,
+      width: 1.5,
+      maxLevel: 5
     },
-    ammo: {
-      id: 'ammo',
-      icon: '🔋',
-      role: 'support',
-      color: 0x22c55e,
-      badgeColor: '#22c55e',
-      cost: 5,
-      damage: 0,
-      fireRate: 0,
-      range: 0,
-      projectileSpeed: 0,
-      splash: 0,
-      pierce: 0,
-      slow: 0,
-      chain: 0,
-      adjacentDmgBonus: 0.25, // 相邻炮塔伤害+25%（随星级提升）
-      adjacentRateBonus: 0.15, // 相邻炮塔攻速+15%
-      desc: '协同核心：上下左右相邻炮塔伤害+25%、攻速+15%'
+    car: {
+      id: 'car',
+      name: '装甲战车',
+      tag: '全线碾压',
+      color: '#22c55e',
+      hex: 0x22c55e,
+      cooldown: 6.0,
+      damage: 92,
+      width: 2.2,
+      knockback: 3.6,
+      maxLevel: 5
+    },
+    lightning: {
+      id: 'lightning',
+      name: '电磁连锁',
+      tag: '高压弹射',
+      color: '#3b82f6',
+      hex: 0x60a5fa,
+      cooldown: 3.6,
+      damage: 54,
+      chains: 5,
+      maxLevel: 5
     }
   };
 
-  // 星级成长倍率（同级拖拽合成：1星->2星->3星->4星）
-  const TIER_MULTIPLIERS = {
-    1: 1.0,
-    2: 2.15,
-    3: 4.5,
-    4: 9.2
-  };
+  // 局内升级三选一池（按条件动态解锁，还原《向僵尸开炮》越打越爽的构筑感）
+  const UPGRADE_CARDS = [
+    // 主枪线核心进化
+    {
+      id: 'gun_multishot',
+      skillId: 'gun',
+      name: '齐射弹道 +1',
+      rarity: 'gold',
+      desc: '主枪线每次额外并发 +1 发子弹，火力覆盖面大增',
+      maxPicks: 3,
+      apply: (s) => { s.gun.multishot += 1; s.skillLevels.gun++; }
+    },
+    {
+      id: 'gun_burst',
+      skillId: 'gun',
+      name: '连发弹匣 +1',
+      rarity: 'gold',
+      desc: '每次射击连续发射 +1 轮子弹，倾泻密集弹幕',
+      maxPicks: 2,
+      apply: (s) => { s.gun.burst += 1; s.skillLevels.gun++; }
+    },
+    {
+      id: 'gun_split',
+      skillId: 'gun',
+      name: '破片分裂弹',
+      rarity: 'gold',
+      desc: '主枪子弹命中后向四周分裂 4 枚高爆破片（清屏神技）',
+      maxPicks: 2,
+      apply: (s) => { s.gun.splitCount += 4; s.skillLevels.gun++; }
+    },
+    {
+      id: 'gun_pierce',
+      skillId: 'gun',
+      name: '钨芯穿甲弹',
+      rarity: 'purple',
+      desc: '主枪子弹穿透 +2 名僵尸，且基础伤害 +25%',
+      maxPicks: 3,
+      apply: (s) => { s.gun.pierce += 2; s.gun.damageMult += 0.25; s.skillLevels.gun++; }
+    },
+    {
+      id: 'gun_fire',
+      skillId: 'gun',
+      name: '高爆燃烧弹',
+      rarity: 'purple',
+      desc: '主枪命中触发小范围爆炸并附加持续灼烧',
+      maxPicks: 2,
+      apply: (s) => { s.gun.explosiveRadius += 1.35; s.gun.burnDps += 18; s.skillLevels.gun++; }
+    },
+    {
+      id: 'gun_rapid',
+      skillId: 'gun',
+      name: '液压超频枪管',
+      rarity: 'blue',
+      desc: '主枪射速 +30%，暴击率 +10%',
+      maxPicks: 3,
+      apply: (s) => { s.gun.fireRateMult += 0.30; s.gun.critChance += 0.10; s.skillLevels.gun++; }
+    },
 
-  // 肉鸽三选一词条（波次间隙弹出，支持激励视频“我全都要”）
-  const AFFIXES = [
+    // 解锁 & 升级 5 大主动技能
     {
-      id: 'multishot',
-      name: '多重齐射',
-      icon: '🔥',
-      rarity: 'epic',
-      desc: '所有炮塔额外发射 +1 发弹道（伤害 75%）',
-      apply: (mods) => { mods.extraProjectiles += 1; }
+      id: 'unlock_thermo',
+      skillId: 'thermo',
+      name: '温压弹',
+      rarity: 'purple',
+      desc: '周期发射重型温压弹，大范围爆破并点燃焦土',
+      isUnlock: true,
+      maxPicks: 1,
+      apply: (s) => { s.skillLevels.thermo = 1; }
     },
     {
-      id: 'atk_boost',
-      name: '高爆装药',
-      icon: '💥',
-      rarity: 'rare',
-      desc: '全军炮塔基础伤害 +28%',
-      apply: (mods) => { mods.damageMult += 0.28; }
+      id: 'up_thermo',
+      skillId: 'thermo',
+      name: '超载温压弹',
+      rarity: 'purple',
+      requiresSkill: 'thermo',
+      desc: '温压弹伤害 +50%，爆炸范围 +30%，额外连发 +1 枚',
+      maxPicks: 3,
+      apply: (s) => { s.skillLevels.thermo++; s.skillMods.thermoCount += 1; s.skillMods.thermoDmg += 0.5; }
     },
     {
-      id: 'rate_boost',
-      name: '液压超频',
-      icon: '⚙️',
-      rarity: 'rare',
-      desc: '全军炮塔攻击速度 +24%',
-      apply: (mods) => { mods.fireRateMult += 0.24; }
+      id: 'unlock_frost',
+      skillId: 'frost',
+      name: '冰暴发生器',
+      rarity: 'blue',
+      desc: '在尸潮最密集处降下冰雹风暴，大范围冻结减速',
+      isUnlock: true,
+      maxPicks: 1,
+      apply: (s) => { s.skillLevels.frost = 1; }
     },
     {
-      id: 'crit_protocol',
-      name: '弱点锁定',
-      icon: '🎯',
-      rarity: 'epic',
-      desc: '暴击率 +20%，暴击伤害提升至 220%',
-      apply: (mods) => { mods.critChance += 0.20; mods.critMult = Math.max(mods.critMult, 2.2); }
+      id: 'up_frost',
+      skillId: 'frost',
+      name: '极寒冰风暴',
+      rarity: 'purple',
+      requiresSkill: 'frost',
+      desc: '冰暴范围 +35%，伤害 +55%，冷却缩短 20%',
+      maxPicks: 3,
+      apply: (s) => { s.skillLevels.frost++; s.skillMods.frostDmg += 0.55; s.skillMods.frostCd *= 0.8; }
     },
     {
-      id: 'pierce_all',
-      name: '穿甲钨芯',
-      icon: '🗡️',
-      rarity: 'rare',
-      desc: '所有实弹额外穿透 +1 名敌人',
-      apply: (mods) => { mods.bonusPierce += 1; }
+      id: 'unlock_laser',
+      skillId: 'laser',
+      name: '高能射线',
+      rarity: 'purple',
+      desc: '发射纵深穿透离子光束，瞬间扫平一整列尸潮',
+      isUnlock: true,
+      maxPicks: 1,
+      apply: (s) => { s.skillLevels.laser = 1; }
     },
     {
-      id: 'burn_ammo',
-      name: '燃烧白磷弹',
-      icon: '🌋',
-      rarity: 'epic',
-      desc: '命中附加灼烧，每秒造成目标 8% 最大生命伤害（Boss 减半）',
-      apply: (mods) => { mods.burnDpsPct += 0.08; }
+      id: 'up_laser',
+      skillId: 'laser',
+      name: '双束超新星射线',
+      rarity: 'gold',
+      requiresSkill: 'laser',
+      desc: '高能射线伤害 +55%，光束数量 +1 道',
+      maxPicks: 3,
+      apply: (s) => { s.skillLevels.laser++; s.skillMods.laserCount += 1; s.skillMods.laserDmg += 0.55; }
     },
     {
-      id: 'repair_armor',
-      name: '战地抢修队',
-      icon: '🛠️',
-      rarity: 'common',
-      desc: '立即恢复堡垒 35% 生命，且最大生命 +25%',
-      apply: (mods, state) => {
-        mods.maxHpMult += 0.25;
-        if (state) {
-          state.maxHp = Math.round(state.baseMaxHp * mods.maxHpMult);
-          state.hp = Math.min(state.maxHp, state.hp + Math.round(state.maxHp * 0.35));
-        }
+      id: 'unlock_car',
+      skillId: 'car',
+      name: '装甲战车',
+      rarity: 'purple',
+      desc: '呼叫重装战车沿公路全速冲锋，碾压并大幅击退敌人',
+      isUnlock: true,
+      maxPicks: 1,
+      apply: (s) => { s.skillLevels.car = 1; }
+    },
+    {
+      id: 'up_car',
+      skillId: 'car',
+      name: '钢铁洪流车队',
+      rarity: 'gold',
+      requiresSkill: 'car',
+      desc: '每次额外出动 +1 辆装甲战车，碾压伤害 +45%',
+      maxPicks: 3,
+      apply: (s) => { s.skillLevels.car++; s.skillMods.carCount += 1; s.skillMods.carDmg += 0.45; }
+    },
+    {
+      id: 'unlock_lightning',
+      skillId: 'lightning',
+      name: '电磁连锁',
+      rarity: 'blue',
+      desc: '释放高压电磁脉冲，在尸潮间连续跳跃电击 5 个目标',
+      isUnlock: true,
+      maxPicks: 1,
+      apply: (s) => { s.skillLevels.lightning = 1; }
+    },
+    {
+      id: 'up_lightning',
+      skillId: 'lightning',
+      name: '雷暴矩阵',
+      rarity: 'purple',
+      requiresSkill: 'lightning',
+      desc: '电弧连锁目标 +3，伤害 +50%，冷却缩短 18%',
+      maxPicks: 3,
+      apply: (s) => { s.skillLevels.lightning++; s.skillMods.lightningChains += 3; s.skillMods.lightningDmg += 0.5; }
+    },
+    {
+      id: 'wall_repair',
+      skillId: 'gun',
+      name: '防线紧急抢修',
+      rarity: 'blue',
+      desc: '立即恢复防线 35% 耐久，最大耐久 +20%',
+      maxPicks: 2,
+      apply: (s) => {
+        s.maxHp = Math.round(s.maxHp * 1.2);
+        s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * 0.35));
       }
-    },
-    {
-      id: 'gold_rush',
-      name: '战利品掠夺',
-      icon: '💰',
-      rarity: 'common',
-      desc: '立即获得 12 局内军费，击杀金币产出 +30%',
-      apply: (mods, state) => {
-        mods.goldMult += 0.30;
-        if (state) state.battleGold += 12;
-      }
-    },
-    {
-      id: 'splash_expand',
-      name: '震荡冲击波',
-      icon: '💣',
-      rarity: 'rare',
-      desc: '所有爆炸与冰霜范围 +40%',
-      apply: (mods) => { mods.splashMult += 0.40; }
     }
   ];
 
   // 敌人模板
   const ENEMIES = {
-    grunt: {
-      id: 'grunt',
-      hp: 42,
-      speed: 2.35,
-      damage: 8,
-      reward: 2,
-      radius: 0.55,
-      color: 0x65a30d,
-      scale: 1.0
-    },
-    runner: {
-      id: 'runner',
-      hp: 28,
-      speed: 3.9,
-      damage: 6,
-      reward: 2,
-      radius: 0.48,
-      color: 0xf97316,
-      scale: 0.88
-    },
-    shield: {
-      id: 'shield',
-      hp: 115,
-      speed: 1.55,
-      damage: 14,
-      reward: 4,
-      radius: 0.72,
-      color: 0x64748b,
-      scale: 1.25
-    },
-    spitter: {
-      id: 'spitter',
-      hp: 55,
-      speed: 2.0,
-      damage: 12,
-      reward: 3,
-      radius: 0.58,
-      color: 0x84cc16,
-      scale: 1.05
-    },
-    boss: {
-      id: 'boss',
-      hp: 1250,
-      speed: 1.05,
-      damage: 38,
-      reward: 25,
-      radius: 1.35,
-      color: 0xdc2626,
-      scale: 2.1,
-      isBoss: true
-    }
+    zombie: { id: 'zombie', name: '行尸', hp: 52, speed: 2.05, damage: 10, xp: 14, radius: 0.56, color: 0x5c8a3c, scale: 1.0 },
+    runner: { id: 'runner', name: '狂暴犬尸', hp: 34, speed: 3.45, damage: 8, xp: 14, radius: 0.46, color: 0xd97706, scale: 0.85 },
+    brute: { id: 'brute', name: '重装防暴尸', hp: 165, speed: 1.35, damage: 18, xp: 28, radius: 0.78, color: 0x475569, scale: 1.32 },
+    hazmat: { id: 'hazmat', name: '毒液防化尸', hp: 78, speed: 1.85, damage: 14, xp: 20, radius: 0.58, color: 0xa3e635, scale: 1.06 },
+    boss: { id: 'boss', name: '暴君毁灭者', hp: 2200, speed: 0.92, damage: 45, xp: 140, radius: 1.45, color: 0xdc2626, scale: 2.25, isBoss: true }
   };
 
-  // 关卡设计：
-  // 第1关：必爽过（买量首局正反馈）
-  // 第2关：引入重装盾兵与协同摆位教学
-  // 第3关：商业化首个软卡点（触发局外升级/激励视频扩格或全选）
-  // 第4关：高密度尸潮割草爽感
-  // 第5关：强压迫 Boss 战（触发免广告卡/核弹清屏/核心养成锚点）
+  // 5 关递进（单局 5 波连续高压割草，不需要繁琐点“开始下一波”，全自动连贯推进！）
   const STAGES = [
     {
       stage: 1,
-      name: '前沿哨站',
-      hpScale: 3.2,
-      startGold: 14,
+      name: '1号公路检查站',
+      hpScale: 1.0,
       waves: [
-        { count: 10, interval: 0.95, mix: ['grunt', 'grunt', 'runner'] },
-        { count: 15, interval: 0.78, mix: ['grunt', 'runner', 'grunt'] },
-        { count: 20, interval: 0.65, mix: ['grunt', 'runner', 'shield'] },
-        { count: 18, interval: 0.65, mix: ['grunt', 'runner', 'shield'], boss: true }
+        { count: 16, interval: 0.65, mix: ['zombie', 'zombie', 'runner'] },
+        { count: 24, interval: 0.52, mix: ['zombie', 'runner', 'zombie'] },
+        { count: 30, interval: 0.44, mix: ['zombie', 'runner', 'brute'] },
+        { count: 34, interval: 0.40, mix: ['zombie', 'runner', 'hazmat', 'brute'] },
+        { count: 24, interval: 0.45, mix: ['zombie', 'runner', 'brute'], boss: true }
       ],
-      clearRewardGold: 180,
-      clearRewardGems: 30
+      clearRewardGold: 220,
+      clearRewardGems: 35
     },
     {
       stage: 2,
-      name: '废弃高架桥',
-      hpScale: 7.0,
-      startGold: 15,
+      name: '废弃立交桥',
+      hpScale: 1.85,
       waves: [
-        { count: 14, interval: 0.8, mix: ['grunt', 'runner', 'shield'] },
-        { count: 18, interval: 0.68, mix: ['grunt', 'spitter', 'runner', 'shield'] },
-        { count: 24, interval: 0.56, mix: ['runner', 'shield', 'spitter', 'grunt'] },
-        { count: 22, interval: 0.58, mix: ['shield', 'spitter', 'runner'], boss: true }
+        { count: 20, interval: 0.58, mix: ['zombie', 'runner', 'brute'] },
+        { count: 28, interval: 0.46, mix: ['zombie', 'hazmat', 'runner'] },
+        { count: 34, interval: 0.38, mix: ['runner', 'brute', 'hazmat'] },
+        { count: 38, interval: 0.36, mix: ['brute', 'hazmat', 'runner', 'zombie'] },
+        { count: 28, interval: 0.40, mix: ['brute', 'hazmat', 'runner'], boss: true }
       ],
-      clearRewardGold: 260,
-      clearRewardGems: 40
+      clearRewardGold: 320,
+      clearRewardGems: 45
     },
     {
       stage: 3,
       name: '炼油厂防线',
-      hpScale: 13.5,
-      startGold: 16,
+      hpScale: 3.4,
       waves: [
-        { count: 16, interval: 0.72, mix: ['grunt', 'shield', 'runner'] },
-        { count: 22, interval: 0.60, mix: ['runner', 'shield', 'spitter'] },
-        { count: 28, interval: 0.50, mix: ['shield', 'spitter', 'runner', 'grunt'] },
-        { count: 26, interval: 0.52, mix: ['shield', 'spitter', 'runner'], boss: true }
+        { count: 24, interval: 0.52, mix: ['zombie', 'brute', 'runner'] },
+        { count: 32, interval: 0.42, mix: ['runner', 'brute', 'hazmat'] },
+        { count: 38, interval: 0.35, mix: ['brute', 'hazmat', 'runner'] },
+        { count: 42, interval: 0.32, mix: ['brute', 'hazmat', 'runner'] },
+        { count: 30, interval: 0.38, mix: ['brute', 'hazmat', 'runner'], boss: true }
       ],
-      clearRewardGold: 360,
-      clearRewardGems: 55
+      clearRewardGold: 460,
+      clearRewardGems: 60
     },
     {
       stage: 4,
       name: '核电站外围',
-      hpScale: 20.0,
-      startGold: 18,
+      hpScale: 5.2,
       waves: [
-        { count: 20, interval: 0.64, mix: ['runner', 'shield', 'spitter'] },
-        { count: 26, interval: 0.52, mix: ['shield', 'spitter', 'runner'] },
-        { count: 32, interval: 0.44, mix: ['runner', 'shield', 'spitter'] },
-        { count: 30, interval: 0.46, mix: ['shield', 'spitter', 'runner'], boss: true }
+        { count: 28, interval: 0.46, mix: ['runner', 'brute', 'hazmat'] },
+        { count: 36, interval: 0.38, mix: ['brute', 'hazmat', 'runner'] },
+        { count: 44, interval: 0.32, mix: ['brute', 'hazmat', 'runner'] },
+        { count: 48, interval: 0.28, mix: ['brute', 'hazmat', 'runner'] },
+        { count: 34, interval: 0.34, mix: ['brute', 'hazmat', 'runner'], boss: true }
       ],
-      clearRewardGold: 480,
-      clearRewardGems: 75
+      clearRewardGold: 620,
+      clearRewardGems: 85
     },
     {
       stage: 5,
-      name: '末日核心堡垒',
-      hpScale: 28.0,
-      startGold: 20,
+      name: '终末核心要塞',
+      hpScale: 7.4,
       waves: [
-        { count: 24, interval: 0.56, mix: ['runner', 'shield', 'spitter'] },
-        { count: 30, interval: 0.46, mix: ['shield', 'spitter', 'runner'] },
-        { count: 36, interval: 0.40, mix: ['shield', 'spitter', 'runner'] },
-        { count: 34, interval: 0.42, mix: ['shield', 'spitter', 'runner'], boss: true }
+        { count: 32, interval: 0.42, mix: ['runner', 'brute', 'hazmat'] },
+        { count: 40, interval: 0.35, mix: ['brute', 'hazmat', 'runner'] },
+        { count: 48, interval: 0.28, mix: ['brute', 'hazmat', 'runner'] },
+        { count: 52, interval: 0.26, mix: ['brute', 'hazmat', 'runner'] },
+        { count: 38, interval: 0.30, mix: ['brute', 'hazmat', 'runner'], boss: true }
       ],
-      clearRewardGold: 680,
-      clearRewardGems: 120
+      clearRewardGold: 880,
+      clearRewardGems: 130
     }
   ];
 
-  // 局外科技树（长线留存 & 金币回收）
+  // 局外装备/核心强化
   const META_UPGRADES = [
-    {
-      id: 'atk',
-      name: '炮管膛线强化',
-      icon: '⚔️',
-      desc: '全炮塔基础伤害 +12% / 级',
-      baseCost: 80,
-      costGrowth: 1.48,
-      maxLevel: 20,
-      perLevel: 0.12
-    },
-    {
-      id: 'hp',
-      name: '复合装甲底盘',
-      icon: '🛡️',
-      desc: '堡垒最大生命 +18% / 级',
-      baseCost: 70,
-      costGrowth: 1.45,
-      maxLevel: 20,
-      perLevel: 0.18
-    },
-    {
-      id: 'gold',
-      name: '后勤补给线',
-      icon: '💰',
-      desc: '开局军费 +2 / 级',
-      baseCost: 110,
-      costGrowth: 1.6,
-      maxLevel: 10,
-      perLevel: 2
-    },
-    {
-      id: 'crit',
-      name: '火控雷达芯片',
-      icon: '🎯',
-      desc: '全军初始暴击率 +4% / 级',
-      baseCost: 120,
-      costGrowth: 1.55,
-      maxLevel: 10,
-      perLevel: 0.04
-    }
+    { id: 'atk', name: '枪械火力核心', desc: '全技能与枪械基础伤害 +15% / 级', baseCost: 90, costGrowth: 1.5, maxLevel: 20 },
+    { id: 'hp', name: '防线复合城墙', desc: '防线最大耐久 +20% / 级', baseCost: 80, costGrowth: 1.45, maxLevel: 20 },
+    { id: 'crit', name: '暴击火控芯片', desc: '初始暴击率 +5% / 级', baseCost: 120, costGrowth: 1.55, maxLevel: 10 },
+    { id: 'cd', name: '技能冷却模组', desc: '主动技能冷却缩减 -5% / 级', baseCost: 130, costGrowth: 1.6, maxLevel: 10 }
   ];
 
-  // 商业化配置（IAA + IAP 混变点位）
   const MONETIZATION = {
     adSlots: {
-      refresh_shop: { label: '免费刷新商店', rewardDesc: '刷新3件高级装备' },
-      unlock_cell: { label: '扩容战车格位', rewardDesc: '本局永久解锁2个锁死格位' },
-      take_all_affix: { label: '我全都要', rewardDesc: '一次性获得全部3个强化词条' },
-      revive_nuke: { label: '核弹清屏复活', rewardDesc: '清空全场敌人并恢复70%堡垒生命' },
+      refresh_skill: { label: '免费刷新技能', rewardDesc: '重新抽取 3 张强化卡牌' },
+      take_all_skill: { label: '我全都要', rewardDesc: '一次性获得全部 3 张强化卡牌' },
+      revive_nuke: { label: '核弹清屏复活', rewardDesc: '核弹清空尸潮并恢复 75% 防线耐久' },
       double_reward: { label: '双倍结算奖励', rewardDesc: '本局金币与钻石收益翻倍' }
     },
     iapPacks: [
@@ -399,38 +354,32 @@
         name: '终身免广告特权卡',
         priceCNY: 30,
         badge: '最热销',
-        desc: '永久跳过全部激励视频，直接领全部广告奖励 + 每日领 100 钻石',
-        rewards: { adFree: true, gems: 300, gold: 500 }
+        desc: '永久跳过全部激励视频，所有广告福利一键秒领 + 赠 300 钻石',
+        rewards: { adFree: true, gems: 300, gold: 600 }
       },
       {
         id: 'starter_pack',
-        name: '首充钢铁战神包',
+        name: '6元首充战神包',
         priceCNY: 6,
         badge: '10倍返利',
-        desc: '立即获得 800 金币 + 180 钻石 + 全军永久伤害 +15%',
-        rewards: { gold: 800, gems: 180, starterBuff: true }
+        desc: '立即获 900 金币 + 200 钻石 + 全技能永久伤害 +20%',
+        rewards: { gold: 900, gems: 200, starterBuff: true }
       },
       {
         id: 'gem_chest',
-        name: '指挥官补给箱',
+        name: '重装军需补给箱',
         priceCNY: 18,
         badge: '超值',
-        desc: '立即获得 2000 金币 + 450 钻石',
-        rewards: { gold: 2000, gems: 450 }
+        desc: '立即获 2400 金币 + 500 钻石',
+        rewards: { gold: 2400, gems: 500 }
       }
     ]
   };
 
   return {
-    GRID_COLS: 5,
-    GRID_ROWS: 3,
-    INITIAL_UNLOCKED_CELLS: 9, // 初始解锁中间 3x3，两侧6格可通过军费或激励视频解锁
-    BASE_FORTRESS_HP: 220,
-    SHOP_REFRESH_COST: 2,
-    CELL_UNLOCK_GOLD_COST: 6,
-    WEAPONS,
-    TIER_MULTIPLIERS,
-    AFFIXES,
+    BASE_WALL_HP: 300,
+    SKILLS,
+    UPGRADE_CARDS,
     ENEMIES,
     STAGES,
     META_UPGRADES,

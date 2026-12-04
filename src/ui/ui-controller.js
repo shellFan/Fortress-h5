@@ -6,15 +6,26 @@
       this.sim = sim;
       this.meta = meta;
       this.scene3d = scene3d;
-      this.selectedCellIndex = null;
       this.pendingSummary = null;
       this._toastTimer = null;
+      this._bossBannerTimer = null;
+      this._dmgCount = 0;
 
+      this._hydrateSvgIcons();
       this._bindElements();
       this._bindEvents();
+      this._bindAimControls();
       this._setupMockAdOverlay();
       this.applyTheme(this.getCurrentTheme());
-      this.renderAll();
+      this.renderHome();
+    }
+
+    _hydrateSvgIcons() {
+      const Icons = root.IronBastion.Icons;
+      document.querySelectorAll('[data-icon]').forEach((el) => {
+        const key = el.getAttribute('data-icon');
+        if (Icons[key]) el.innerHTML = Icons[key];
+      });
     }
 
     getCurrentTheme() {
@@ -25,20 +36,10 @@
     _bindElements() {
       const $ = (id) => document.getElementById(id);
       this.el = {
-        hudStage: $('hud-stage'),
-        hudWave: $('hud-wave'),
-        hudPower: $('hud-power'),
-        hpFill: $('hp-fill'),
-        hpText: $('hp-text'),
-        hudBattleGold: $('hud-battle-gold'),
-        bagGrid: $('bag-grid'),
-        shopRow: $('shop-row'),
-        btnRefresh: $('btn-refresh'),
-        btnAdExpand: $('btn-ad-expand'),
-        btnStartWave: $('btn-start-wave'),
-        btnSellSelected: $('btn-sell-selected'),
-        btnHome: $('btn-home'),
-        homeOverlay: $('home-overlay'),
+        canvas: $('game-canvas'),
+        damageLayer: $('damage-layer'),
+        toast: $('toast'),
+        homeLayer: $('home-layer'),
         homeTitle: $('home-title'),
         homeSub: $('home-sub'),
         metaGold: $('meta-gold'),
@@ -52,8 +53,26 @@
         btnOpenTech: $('btn-open-tech'),
         btnOpenIap: $('btn-open-iap'),
         btnSwitchTheme: $('btn-switch-theme'),
-        affixOverlay: $('affix-overlay'),
-        affixList: $('affix-list'),
+        themeBtnLabel: $('theme-btn-label'),
+        btnMute: $('btn-mute'),
+        battleHud: $('battle-hud'),
+        hudWave: $('hud-wave'),
+        hudKills: $('hud-kills'),
+        btnSpeed: $('btn-speed'),
+        btnRetreat: $('btn-retreat'),
+        xpFill: $('xp-fill'),
+        xpLabel: $('xp-label'),
+        comboBadge: $('combo-badge'),
+        bossBanner: $('boss-banner'),
+        wallHpFill: $('wall-hp-fill'),
+        wallHpText: $('wall-hp-text'),
+        skillSlots: $('skill-slots'),
+        btnUlt: $('btn-ult'),
+        ultText: $('ult-text'),
+        levelupOverlay: $('levelup-overlay'),
+        levelupTitle: $('levelup-title'),
+        levelupCards: $('levelup-cards'),
+        btnAdRefresh: $('btn-ad-refresh'),
         btnAdTakeAll: $('btn-ad-take-all'),
         techOverlay: $('tech-overlay'),
         techGoldLabel: $('tech-gold-label'),
@@ -69,12 +88,35 @@
         btnReviveNuke: $('btn-revive-nuke'),
         btnDoubleReward: $('btn-double-reward'),
         btnResultHome: $('btn-result-home'),
-        toast: $('toast'),
         mockAdOverlay: $('mock-ad-overlay'),
         mockAdDesc: $('mock-ad-desc'),
         mockAdTimer: $('mock-ad-timer'),
         btnMockAdCancel: $('btn-mock-ad-cancel')
       };
+    }
+
+    _bindAimControls() {
+      const canvas = this.el.canvas;
+      let dragging = false;
+      const updateAim = (clientX, clientY) => {
+        if (this.sim.phase !== 'BATTLE') return;
+        const pt = this.scene3d.screenToGround(clientX, clientY);
+        if (pt) this.sim.manualAim = pt;
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (this.sim.phase !== 'BATTLE') return;
+        dragging = true;
+        updateAim(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        updateAim(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointerup', () => {
+        dragging = false;
+        this.sim.manualAim = null;
+      });
     }
 
     _setupMockAdOverlay() {
@@ -92,12 +134,10 @@
           clearInterval(timer);
           this.el.mockAdOverlay.classList.remove('show');
         };
-
         this.el.btnMockAdCancel.onclick = () => {
           cleanup();
           if (onCancel) onCancel();
         };
-
         const timer = setInterval(() => {
           left -= 1;
           if (left <= 0) {
@@ -108,7 +148,7 @@
           } else {
             this.el.mockAdTimer.textContent = `${left}s`;
           }
-        }, 700);
+        }, 650);
       };
     }
 
@@ -116,23 +156,28 @@
       this.el.toast.textContent = msg;
       this.el.toast.classList.add('show');
       clearTimeout(this._toastTimer);
-      this._toastTimer = setTimeout(() => {
-        this.el.toast.classList.remove('show');
-      }, 1800);
+      this._toastTimer = setTimeout(() => this.el.toast.classList.remove('show'), 1800);
     }
 
     applyTheme(theme) {
       document.documentElement.style.setProperty('--accent', theme.palette.uiAccent);
       document.documentElement.style.setProperty('--accent-2', theme.palette.uiAccent2);
-      document.documentElement.style.setProperty('--bg', theme.palette.uiBg);
       this.el.homeTitle.textContent = theme.name;
       this.el.homeSub.textContent = theme.subtitle;
+      this.el.themeBtnLabel.textContent = theme.id === 'military' ? '赛博换肤' : '末日换肤';
       this.scene3d.applyTheme(theme);
     }
 
     _bindEvents() {
-      const Config = root.IronBastion.Config;
       const Bridge = root.IronBastion.Bridge;
+      const SFX = root.IronBastion.SFX;
+
+      this.el.btnMute.onclick = () => {
+        if (!SFX) return;
+        SFX.muted = !SFX.muted;
+        this.el.btnMute.style.opacity = SFX.muted ? '0.45' : '1';
+        this.toast(SFX.muted ? '已静音' : '音效已开启');
+      };
 
       this.el.btnStagePrev.onclick = () => {
         if (this.meta.data.selectedStage > 1) {
@@ -153,84 +198,60 @@
       };
 
       this.el.btnPlay.onclick = () => {
-        Bridge.vibrate('light');
-        this.selectedCellIndex = null;
+        Bridge.vibrate('medium');
         this.pendingSummary = null;
+        this.el.damageLayer.innerHTML = '';
         this.sim.resetRun(this.meta.data.selectedStage, this.meta.getBonuses());
-        this.el.homeOverlay.classList.remove('show');
+        this.el.homeLayer.classList.add('hidden');
+        this.el.battleHud.classList.add('show');
         this.el.resultOverlay.classList.remove('show');
-        this.renderAll();
+        this.el.levelupOverlay.classList.remove('show');
+        this.renderBattleHUD();
       };
 
-      this.el.btnHome.onclick = () => {
+      this.el.btnRetreat.onclick = () => {
         this.sim.phase = 'HOME';
-        this.el.homeOverlay.classList.add('show');
-        this.el.affixOverlay.classList.remove('show');
+        this.sim.manualAim = null;
+        this.el.battleHud.classList.remove('show');
+        this.el.levelupOverlay.classList.remove('show');
         this.el.resultOverlay.classList.remove('show');
+        this.el.homeLayer.classList.remove('hidden');
         this.renderHome();
       };
 
-      this.el.btnRefresh.onclick = () => {
-        if (this.sim.phase !== 'PREPARE') return;
-        if (this.sim.rollShop(false)) {
-          Bridge.vibrate('light');
-          this.renderShop();
-          this.renderHUD();
+      this.el.btnSpeed.onclick = () => {
+        this.sim.speedMult = this.sim.speedMult === 1 ? 2 : 1;
+        this.el.btnSpeed.textContent = `${this.sim.speedMult}X`;
+        this.el.btnSpeed.style.borderColor = this.sim.speedMult === 2 ? '#f59e0b' : 'rgba(255,255,255,0.22)';
+      };
+
+      this.el.btnUlt.onclick = () => {
+        if (this.sim.triggerAirstrikeUlt()) {
+          Bridge.vibrate('heavy');
+          this.toast('全屏战略空袭轰炸已覆盖战场！');
+          this.renderBattleHUD();
         } else {
-          // 军费不足时无缝引导激励视频免费刷新
-          Bridge.showRewardedAd('refresh_shop', this.meta.data.adFree, () => {
-            this.sim.rollShop(true);
-            this.toast('商店已免费刷新！');
-            this.renderShop();
-          });
+          this.toast('击杀尸潮积攒空袭能量至 100% 即可释放');
         }
       };
 
-      this.el.btnAdExpand.onclick = () => {
-        if (this.sim.bag.getLockedCells().length === 0) {
-          this.toast('战车格位已全部解锁！');
-          return;
-        }
-        Bridge.showRewardedAd('unlock_cell', this.meta.data.adFree, () => {
-          const n = this.sim.bag.unlockNextCells(2);
-          this.toast(`成功扩容 ${n} 个战车格位！`);
-          this.renderBag();
+      this.el.btnAdRefresh.onclick = () => {
+        Bridge.showRewardedAd('refresh_skill', this.meta.data.adFree, () => {
+          this.sim.refreshLevelUpChoices();
+          this.renderLevelUpModal();
+          this.toast('技能已刷新');
         });
-      };
-
-      this.el.btnSellSelected.onclick = () => {
-        if (this.selectedCellIndex === null || this.sim.phase !== 'PREPARE') return;
-        const res = this.sim.bag.sellItem(this.selectedCellIndex);
-        if (res.ok) {
-          this.sim.battleGold += res.refund;
-          this.selectedCellIndex = null;
-          this.toast(`已回收武器 +${res.refund} 军费`);
-          this.renderAll();
-        }
-      };
-
-      this.el.btnStartWave.onclick = () => {
-        if (this.sim.phase !== 'PREPARE') return;
-        if (this.sim.bag.getActiveTurrets().length === 0) {
-          this.toast('请先在战车上至少放置 1 座武器！');
-          return;
-        }
-        this.selectedCellIndex = null;
-        Bridge.vibrate('medium');
-        this.sim.startNextWave();
-        this.renderAll();
       };
 
       this.el.btnAdTakeAll.onclick = () => {
-        Bridge.showRewardedAd('take_all_affix', this.meta.data.adFree, () => {
-          this.sim.chooseAffix(0, true);
-          this.el.affixOverlay.classList.remove('show');
-          this.toast('已一次性获得全部 3 项强化！');
-          this.renderAll();
+        Bridge.showRewardedAd('take_all_skill', this.meta.data.adFree, () => {
+          this.sim.chooseLevelUp(0, true);
+          this.el.levelupOverlay.classList.remove('show');
+          this.toast('全部 3 项火力强化已装备！');
+          this.renderBattleHUD();
         });
       };
 
-      // 局外科技树
       this.el.btnOpenTech.onclick = () => {
         this.renderTechModal();
         this.el.techOverlay.classList.add('show');
@@ -240,7 +261,6 @@
         this.renderHome();
       };
 
-      // IAP 商城
       this.el.btnOpenIap.onclick = () => {
         this.renderIapModal();
         this.el.iapOverlay.classList.add('show');
@@ -250,43 +270,37 @@
         this.renderHome();
       };
 
-      // 一键题材换皮（展示 OpenGame Game-as-Code 能力）
       this.el.btnSwitchTheme.onclick = () => {
-        const nextId = this.meta.data.themeId === 'military' ? 'cyber-mecha' : 'military';
-        this.meta.data.themeId = nextId;
+        this.meta.data.themeId = this.meta.data.themeId === 'military' ? 'cyber-mecha' : 'military';
         this.meta.save();
         const theme = this.getCurrentTheme();
         this.applyTheme(theme);
-        this.toast(`已切换题材：${theme.shortName}`);
-        this.renderAll();
+        this.toast(`已切换至：${theme.shortName}`);
       };
 
-      // 核弹清屏复活
       this.el.btnReviveNuke.onclick = () => {
         Bridge.showRewardedAd('revive_nuke', this.meta.data.adFree, () => {
           if (this.sim.triggerReviveNuke()) {
             this.pendingSummary = null;
             this.el.resultOverlay.classList.remove('show');
-            this.toast('☢️ 核弹清屏！继续战斗！');
-            this.renderAll();
+            this.toast('核弹清屏复活成功！继续守卫防线！');
+            this.renderBattleHUD();
           }
         });
       };
 
-      // 双倍结算奖励
       this.el.btnDoubleReward.onclick = () => {
         if (!this.pendingSummary || this.sim.doubleRewardClaimed) return;
         Bridge.showRewardedAd('double_reward', this.meta.data.adFree, () => {
           this.sim.doubleRewardClaimed = true;
           this.pendingSummary.rewardGold *= 2;
           this.pendingSummary.rewardGems *= 2;
-          this.el.resultReward.textContent = `🪙 +${this.pendingSummary.rewardGold} 金币 · 💎 +${this.pendingSummary.rewardGems} 钻石 (已翻倍!)`;
+          this.el.resultReward.textContent = `+${this.pendingSummary.rewardGold} 金币 / +${this.pendingSummary.rewardGems} 钻石 (已翻倍)`;
           this.el.btnDoubleReward.style.display = 'none';
           this.toast('奖励已翻倍！');
         });
       };
 
-      // 领取并返回基地
       this.el.btnResultHome.onclick = () => {
         if (this.pendingSummary) {
           this.meta.recordRunResult(
@@ -300,22 +314,43 @@
         }
         this.sim.phase = 'HOME';
         this.el.resultOverlay.classList.remove('show');
-        this.el.homeOverlay.classList.add('show');
+        this.el.battleHud.classList.remove('show');
+        this.el.homeLayer.classList.remove('hidden');
         this.renderHome();
       };
     }
 
+    _spawnDamageNumber(payload) {
+      if (this._dmgCount > 26) return; // 性能上限保护
+      const pos = this.scene3d.projectToScreen(payload.x, 1.8, payload.z);
+      const node = document.createElement('div');
+      node.className = 'dmg-pop' + (payload.isCrit ? ' crit' : '') + (payload.kind ? ' ' + payload.kind : '');
+      node.textContent = payload.isCrit ? `${payload.amount}!` : `${payload.amount}`;
+      node.style.left = `${pos.x + (Math.random() - 0.5) * 18}px`;
+      node.style.top = `${pos.y}px`;
+      this.el.damageLayer.appendChild(node);
+      this._dmgCount++;
+      setTimeout(() => {
+        node.remove();
+        this._dmgCount = Math.max(0, this._dmgCount - 1);
+      }, 650);
+    }
+
     handleSimEvents(events) {
       for (const ev of events) {
-        if (ev.type === 'affix_offer') {
-          this.renderAffixModal();
-          this.el.affixOverlay.classList.add('show');
+        if (ev.type === 'damage_number') {
+          this._spawnDamageNumber(ev.payload);
+        } else if (ev.type === 'wave_start' && ev.payload.hasBoss) {
+          this.el.bossBanner.classList.add('show');
+          clearTimeout(this._bossBannerTimer);
+          this._bossBannerTimer = setTimeout(() => this.el.bossBanner.classList.remove('show'), 2800);
+        } else if (ev.type === 'level_up') {
+          this.renderLevelUpModal();
+          this.el.levelupOverlay.classList.add('show');
         } else if (ev.type === 'victory' || ev.type === 'defeat') {
           this.pendingSummary = ev.payload;
           this.renderResultModal(ev.payload);
           this.el.resultOverlay.classList.add('show');
-        } else if (ev.type === 'merge') {
-          this.toast(`✨ 合成成功！升至 ${ev.payload.item.tier} 星`);
         }
       }
     }
@@ -323,206 +358,107 @@
     renderHome() {
       const Config = root.IronBastion.Config;
       const stageDef = Config.STAGES[this.meta.data.selectedStage - 1] || Config.STAGES[0];
-      this.el.metaGold.textContent = `🪙 金币 ${this.meta.data.gold}`;
-      this.el.metaGems.textContent = `💎 钻石 ${this.meta.data.gems}`;
-      this.el.metaAdFree.style.display = this.meta.data.adFree ? 'inline-flex' : 'none';
+      this.el.metaGold.textContent = this.meta.data.gold;
+      this.el.metaGems.textContent = this.meta.data.gems;
+      this.el.metaAdFree.style.display = this.meta.data.adFree ? 'inline-block' : 'none';
       this.el.homeStageName.textContent = `第 ${stageDef.stage} 关 · ${stageDef.name}`;
-      this.el.homeStageTip.textContent = `最高解锁：第 ${this.meta.data.highestStage} 关 / 共 ${Config.STAGES.length} 关`;
+      this.el.homeStageTip.textContent = `最高进度：第 ${this.meta.data.highestStage} 关 / 共 ${Config.STAGES.length} 关`;
     }
 
-    renderHUD() {
+    renderBattleHUD() {
+      const Icons = root.IronBastion.Icons;
       const stage = this.sim.stageConfig;
-      this.el.hudStage.textContent = `第${stage.stage}关 · ${stage.name}`;
-      this.el.hudWave.textContent = `波次 ${Math.min(this.sim.waveIndex + 1, stage.waves.length)}/${stage.waves.length}`;
-      this.el.hudPower.textContent = `⚔️ 战力 ${this.sim.bag.getTotalPowerScore()}`;
-      this.el.hudBattleGold.textContent = `💰 局内军费: ${this.sim.battleGold}`;
+      this.el.hudWave.textContent = `第 ${stage.stage} 关 · 波次 ${this.sim.waveIndex + 1}/${stage.waves.length}`;
+      this.el.hudKills.textContent = `击杀 ${this.sim.kills}`;
+
+      const xpPct = Math.min(100, (this.sim.xp / Math.max(1, this.sim.xpToNext)) * 100);
+      this.el.xpFill.style.width = `${xpPct}%`;
+      this.el.xpLabel.textContent = `LV.${this.sim.level} 火力进化`;
+
+      if (this.sim.combo >= 5) {
+        this.el.comboBadge.textContent = `${this.sim.combo} 连杀`;
+        this.el.comboBadge.classList.add('show');
+      } else {
+        this.el.comboBadge.classList.remove('show');
+      }
 
       const hpPct = Math.max(0, Math.min(100, (this.sim.hp / Math.max(1, this.sim.maxHp)) * 100));
-      this.el.hpFill.style.width = `${hpPct}%`;
-      this.el.hpFill.style.background =
-        hpPct > 45
-          ? 'linear-gradient(90deg, #22c55e, #84cc16)'
-          : 'linear-gradient(90deg, #ef4444, #f97316)';
-      this.el.hpText.textContent = `堡垒装甲 ${Math.ceil(this.sim.hp)} / ${this.sim.maxHp}`;
+      this.el.wallHpFill.style.width = `${hpPct}%`;
+      this.el.wallHpFill.style.background =
+        hpPct > 45 ? 'linear-gradient(90deg, #16a34a, #4ade80)' : 'linear-gradient(90deg, #dc2626, #f97316)';
+      this.el.wallHpText.textContent = `防线耐久 ${Math.ceil(this.sim.hp)} / ${this.sim.maxHp}`;
 
-      const isPrep = this.sim.phase === 'PREPARE';
-      this.el.btnStartWave.disabled = !isPrep;
-      this.el.btnStartWave.style.opacity = isPrep ? '1' : '0.55';
-      this.el.btnStartWave.textContent = isPrep
-        ? `🔥 开始第 ${this.sim.waveIndex + 1} 波`
-        : '⚔️ 战斗进行中...';
-
-      const canRefreshFree = this.sim.battleGold < root.IronBastion.Config.SHOP_REFRESH_COST;
-      this.el.btnRefresh.textContent = canRefreshFree ? '📺 免费刷新' : '🔄 刷新 (2)';
-      this.el.btnSellSelected.style.display =
-        isPrep && this.selectedCellIndex !== null ? 'inline-flex' : 'none';
-    }
-
-    renderBag() {
-      const Config = root.IronBastion.Config;
-      const Bridge = root.IronBastion.Bridge;
-      const container = this.el.bagGrid;
-      container.innerHTML = '';
-
-      const selectedCell =
-        this.selectedCellIndex !== null ? this.sim.bag.getCell(this.selectedCellIndex) : null;
-
-      for (const cell of this.sim.bag.cells) {
-        const div = document.createElement('div');
-        div.className = 'bag-cell';
-        if (!cell.unlocked) {
-          div.classList.add('locked');
-          div.innerHTML = `<div>🔒</div><div style="font-size:9px;">${Config.CELL_UNLOCK_GOLD_COST}费</div>`;
-          div.onclick = () => {
-            if (this.sim.phase !== 'PREPARE') return;
-            const res = this.sim.unlockCellWithGold(cell.index);
-            if (res.ok) {
-              Bridge.vibrate('light');
-              this.toast('解锁新战车格位！');
-              this.renderAll();
-            } else {
-              this.toast('军费不足，可点下方免费扩2格');
-            }
-          };
+      // 技能槽（主枪 + 最多 4 个已解锁协同技能）
+      const activeKeys = ['gun', 'thermo', 'frost', 'laser', 'car', 'lightning'].filter(
+        (k) => this.sim.skillLevels[k] > 0
+      );
+      let html = '';
+      for (let i = 0; i < 5; i++) {
+        const key = activeKeys[i];
+        if (key) {
+          html += `<div class="skill-slot active"><span class="svg-ico" style="width:24px;height:24px;">${Icons[key] || ''}</span><span class="skill-slot-lv">Lv.${this.sim.skillLevels[key]}</span></div>`;
         } else {
-          if (this.selectedCellIndex === cell.index) div.classList.add('selected');
-
-          if (cell.item) {
-            const def = Config.WEAPONS[cell.item.weaponId];
-            const synergy = this.sim.bag.getSynergyBonuses(cell.index);
-            if (synergy.dmgBonus > 0 && def.role !== 'support') {
-              div.classList.add('buffed');
-            }
-            if (
-              selectedCell &&
-              selectedCell.item &&
-              selectedCell.index !== cell.index &&
-              selectedCell.item.weaponId === cell.item.weaponId &&
-              selectedCell.item.tier === cell.item.tier &&
-              cell.item.tier < 4
-            ) {
-              div.classList.add('merge-hint');
-            }
-            div.style.borderColor = def.badgeColor;
-            div.innerHTML = `
-              <div class="cell-icon">${def.icon}</div>
-              <div class="cell-tier">${'★'.repeat(cell.item.tier)}</div>
-            `;
-          } else {
-            div.innerHTML = '<div style="opacity:0.25;font-size:16px;">+</div>';
-          }
-
-          div.onclick = () => {
-            if (this.sim.phase !== 'PREPARE') {
-              this.toast('波次间隙可调整战车拼装');
-              return;
-            }
-            if (this.selectedCellIndex === null) {
-              if (cell.item) {
-                this.selectedCellIndex = cell.index;
-                this.renderBag();
-                this.renderHUD();
-              }
-            } else if (this.selectedCellIndex === cell.index) {
-              this.selectedCellIndex = null;
-              this.renderBag();
-              this.renderHUD();
-            } else {
-              const res = this.sim.bag.moveOrMerge(this.selectedCellIndex, cell.index);
-              this.selectedCellIndex = null;
-              if (res.ok && res.action === 'merged') {
-                Bridge.vibrate('heavy');
-                this.toast(`✨ 合成升星：${res.item.tier}★`);
-              } else if (res.ok) {
-                Bridge.vibrate('light');
-              }
-              this.renderAll();
-            }
-          };
+          html += `<div class="skill-slot"><span style="font-size:10px;color:#64748b;">空槽</span></div>`;
         }
-        container.appendChild(div);
       }
+      this.el.skillSlots.innerHTML = html;
+
+      // 空袭大招按钮
+      const charge = Math.floor(this.sim.ultCharge);
+      this.el.ultText.textContent = charge >= 100 ? '立即空袭' : `空袭 ${charge}%`;
+      this.el.btnUlt.classList.toggle('ready', charge >= 100);
     }
 
-    renderShop() {
-      const Config = root.IronBastion.Config;
-      const Bridge = root.IronBastion.Bridge;
-      const theme = this.getCurrentTheme();
-      const row = this.el.shopRow;
-      row.innerHTML = '';
+    renderLevelUpModal() {
+      const Icons = root.IronBastion.Icons;
+      this.el.levelupTitle.textContent = `火力升级 LV.${this.sim.level} · 选择强化`;
+      this.el.levelupCards.innerHTML = '';
 
-      for (const offer of this.sim.shopItems) {
-        const def = Config.WEAPONS[offer.weaponId];
-        const card = document.createElement('div');
-        card.className = 'shop-card' + (offer.bought ? ' bought' : '');
-        const label = theme.weaponNames[offer.weaponId] || offer.weaponId;
-        card.innerHTML = `
-          <div style="font-size:20px;">${def.icon}</div>
-          <div class="shop-card-name">${label} ${offer.tier > 1 ? '★★' : ''}</div>
-          <div class="shop-card-cost">💰 ${offer.cost}</div>
-        `;
-        card.onclick = () => {
-          if (this.sim.phase !== 'PREPARE') {
-            this.toast('波次结束后即可购买拼装');
-            return;
-          }
-          const res = this.sim.buyShopItem(offer.slot);
-          if (res.ok) {
-            Bridge.vibrate(res.action === 'merged' ? 'heavy' : 'light');
-            if (res.action === 'merged') {
-              this.toast(`✨ 自动合成升级为 ${res.item.tier}★！`);
-            }
-            this.renderAll();
-          } else if (res.reason === 'no_gold') {
-            this.toast('军费不足');
-          } else if (res.reason === 'grid_full') {
-            this.toast('战车格位已满！可合成同级或免费扩格');
-          }
-        };
-        row.appendChild(card);
-      }
-    }
-
-    renderAffixModal() {
-      const list = this.el.affixList;
-      list.innerHTML = '';
-      this.sim.affixChoices.forEach((affix, idx) => {
-        const card = document.createElement('div');
-        card.className = `choice-card ${affix.rarity}`;
-        card.innerHTML = `
-          <div class="choice-icon">${affix.icon}</div>
-          <div class="choice-info">
-            <div class="choice-name">${affix.name}</div>
-            <div class="choice-desc">${affix.desc}</div>
+      this.sim.levelUpChoices.forEach((card, idx) => {
+        const div = document.createElement('div');
+        div.className = `skill-card ${card.rarity}`;
+        const tag = card.isUnlock ? '新技能' : card.skillId === 'gun' ? '枪线进化' : '技能强化';
+        div.innerHTML = `
+          <div class="skill-card-icon"><span class="svg-ico">${Icons[card.skillId] || Icons.gun}</span></div>
+          <div class="skill-card-body">
+            <div class="skill-card-top">
+              <span class="skill-card-name">${card.name}</span>
+              <span class="rarity-pill">${tag}</span>
+            </div>
+            <div class="skill-card-desc">${card.desc}</div>
           </div>
         `;
-        card.onclick = () => {
-          this.sim.chooseAffix(idx, false);
-          this.el.affixOverlay.classList.remove('show');
-          this.toast(`已装备：${affix.name}`);
-          this.renderAll();
+        div.onclick = () => {
+          this.sim.chooseLevelUp(idx, false);
+          this.el.levelupOverlay.classList.remove('show');
+          this.toast(`已装备：${card.name}`);
+          this.renderBattleHUD();
         };
-        list.appendChild(card);
+        this.el.levelupCards.appendChild(div);
       });
     }
 
     renderTechModal() {
       const Config = root.IronBastion.Config;
-      this.el.techGoldLabel.textContent = `当前金币：🪙 ${this.meta.data.gold}`;
+      const Icons = root.IronBastion.Icons;
+      this.el.techGoldLabel.textContent = `当前持有金币：${this.meta.data.gold}`;
       this.el.techList.innerHTML = '';
 
       for (const up of Config.META_UPGRADES) {
         const lv = this.meta.data.upgrades[up.id] || 0;
         const cost = this.meta.getUpgradeCost(up.id);
         const card = document.createElement('div');
-        card.className = 'choice-card';
+        card.className = 'skill-card';
         card.innerHTML = `
-          <div class="choice-icon">${up.icon}</div>
-          <div class="choice-info">
-            <div class="choice-name">${up.name} <span style="color:#facc15;font-size:12px;">Lv.${lv}/${up.maxLevel}</span></div>
-            <div class="choice-desc">${up.desc}</div>
+          <div class="skill-card-icon"><span class="svg-ico">${Icons.tech}</span></div>
+          <div class="skill-card-body">
+            <div class="skill-card-top">
+              <span class="skill-card-name">${up.name}</span>
+              <span class="rarity-pill">Lv.${lv}/${up.maxLevel}</span>
+            </div>
+            <div class="skill-card-desc">${up.desc}</div>
           </div>
-          <button class="btn btn-primary" style="padding:6px 10px;">${lv >= up.maxLevel ? '满级' : '🪙 ' + cost}</button>
+          <button class="g-btn primary" style="height:36px;padding:0 12px;">${lv >= up.maxLevel ? '满级' : cost + ' 金'}</button>
         `;
         card.querySelector('button').onclick = () => {
           const res = this.meta.buyUpgrade(up.id);
@@ -530,7 +466,7 @@
             this.toast(`升级成功：${up.name} Lv.${res.level}`);
             this.renderTechModal();
           } else {
-            this.toast(res.reason === 'max_level' ? '已满级' : '金币不足，通关可获大量金币');
+            this.toast(res.reason === 'max_level' ? '已达满级' : '金币不足，通关可获大量金币');
           }
         };
         this.el.techList.appendChild(card);
@@ -540,21 +476,26 @@
     renderIapModal() {
       const Config = root.IronBastion.Config;
       const Bridge = root.IronBastion.Bridge;
+      const Icons = root.IronBastion.Icons;
       this.el.iapList.innerHTML = '';
 
       for (const pack of Config.MONETIZATION.iapPacks) {
-        const bought = pack.id === 'ad_free_card' && this.meta.data.adFree;
+        const owned = pack.id === 'ad_free_card' && this.meta.data.adFree;
         const card = document.createElement('div');
-        card.className = 'choice-card epic';
+        card.className = 'skill-card gold';
         card.innerHTML = `
-          <div class="choice-info">
-            <div class="choice-name">${pack.name} <span style="font-size:10px;background:#ef4444;padding:1px 6px;border-radius:99px;">${pack.badge}</span></div>
-            <div class="choice-desc">${pack.desc}</div>
+          <div class="skill-card-icon"><span class="svg-ico">${Icons.gem}</span></div>
+          <div class="skill-card-body">
+            <div class="skill-card-top">
+              <span class="skill-card-name">${pack.name}</span>
+              <span class="rarity-pill">${pack.badge}</span>
+            </div>
+            <div class="skill-card-desc">${pack.desc}</div>
           </div>
-          <button class="btn btn-ad" style="padding:8px 12px;">${bought ? '已拥有' : '¥' + pack.priceCNY}</button>
+          <button class="g-btn ad" style="height:36px;padding:0 12px;">${owned ? '已拥有' : '¥' + pack.priceCNY}</button>
         `;
         card.querySelector('button').onclick = () => {
-          if (bought) return;
+          if (owned) return;
           Bridge.purchasePack(pack, () => {
             this.meta.applyIapPack(pack);
             this.toast(`已解锁：${pack.name}`);
@@ -567,19 +508,11 @@
     }
 
     renderResultModal(summary) {
-      this.el.resultTitle.textContent = summary.victory ? '🎉 防线守卫成功！' : '💥 堡垒防线被突破';
-      this.el.resultStats.textContent = `第 ${summary.stage} 关 · 击杀 ${summary.kills} · 总输出 ${summary.totalDamage}`;
-      this.el.resultReward.textContent = `🪙 +${summary.rewardGold} 金币 · 💎 +${summary.rewardGems} 钻石`;
-      this.el.btnReviveNuke.style.display =
-        !summary.victory && !this.sim.reviveUsed ? 'inline-flex' : 'none';
+      this.el.resultTitle.textContent = summary.victory ? '防线守卫成功' : '防线已被尸潮突破';
+      this.el.resultStats.textContent = `第 ${summary.stage} 关 · 击杀 ${summary.kills} · 达到 LV.${summary.level} · 输出 ${summary.totalDamage}`;
+      this.el.resultReward.textContent = `+${summary.rewardGold} 金币 / +${summary.rewardGems} 钻石`;
+      this.el.btnReviveNuke.style.display = !summary.victory && !this.sim.reviveUsed ? 'inline-flex' : 'none';
       this.el.btnDoubleReward.style.display = 'inline-flex';
-    }
-
-    renderAll() {
-      this.renderHome();
-      this.renderHUD();
-      this.renderBag();
-      this.renderShop();
     }
   }
 

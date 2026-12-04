@@ -9,38 +9,23 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   return {
     id: 'cyber-mecha',
-    name: '赛博机甲 · 霓虹防线',
-    shortName: '赛博机甲',
-    subtitle: '3D 机甲模块拼装 · 霓虹弹幕割草',
+    name: '霓虹防线',
+    shortName: '赛博机甲都市',
+    subtitle: '量子炮台矩阵 · 霓虹弹幕割草',
     palette: {
-      sky: 0x0b0a1a,
-      fog: 0x14102b,
-      ground: 0x181533,
-      road: 0x221c47,
-      laneLine: 0x00f0ff,
-      fortressBody: 0x26294a,
-      fortressTrim: 0x00f0ff,
-      fortressGlow: 0xff2e93,
-      ambientLight: 0x8b7dff,
-      dirLight: 0xd8f3ff,
-      uiAccent: '#00e5ff',
-      uiAccent2: '#ff2e93',
-      uiBg: '#090816'
-    },
-    weaponNames: {
-      gatling: '脉冲粒子枪',
-      rocket: '量子集束导弹',
-      tesla: '等离子链刃塔',
-      frost: '零度相位场',
-      laser: '超新星射线炮',
-      ammo: '超频能源核心'
-    },
-    enemyNames: {
-      grunt: '失控巡逻机',
-      runner: '幽灵突袭无人机',
-      shield: '泰坦护盾机甲',
-      spitter: '电磁干扰蜂',
-      boss: '天网核心母舰'
+      sky: 0x1a2242,
+      fog: 0x222c52,
+      ground: 0x242a44,
+      road: 0x1d233a,
+      roadEdge: 0x00e5ff,
+      wallBody: 0x2f3b5c,
+      wallTrim: 0x00e5ff,
+      wallGlow: 0xff2e93,
+      ambientSky: 0x99d6ff,
+      ambientGround: 0x2a1f45,
+      sunColor: 0xd6f4ff,
+      uiAccent: '#06b6d4',
+      uiAccent2: '#ec4899'
     }
   };
 });

@@ -3,140 +3,175 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>钢铁堡垒 · 3D战车背包肉鸽</title>
+  <title>绝地防线 · 3D爽感割草守城</title>
   <link rel="stylesheet" href="./styles/main.css" />
 </head>
 <body>
   <div id="app-shell">
     <canvas id="game-canvas"></canvas>
-
-    <!-- 顶部 HUD -->
-    <div id="top-hud">
-      <div class="hud-row">
-        <span class="pill" id="hud-stage">第1关 · 前沿哨站</span>
-        <span class="pill" id="hud-wave">波次 1/4</span>
-        <span class="pill" id="hud-power">⚔️ 战力 0</span>
-        <button class="pill" id="btn-home" style="cursor:pointer;color:#fff;">🏠</button>
-      </div>
-      <div class="hp-bar-wrap">
-        <div class="hp-bar-fill" id="hp-fill"></div>
-        <div class="hp-bar-text" id="hp-text">堡垒装甲 220 / 220</div>
-      </div>
-    </div>
-
+    <div id="damage-layer"></div>
     <div id="toast" class="toast"></div>
 
-    <!-- 底部战车背包拼装与局内商店 -->
-    <div id="bottom-dock">
-      <div class="dock-header">
-        <span id="hud-battle-gold" style="color:#facc15;font-weight:800;">💰 局内军费: 14</span>
-        <span style="color:#94a3b8;font-size:11px;">点击两格可移动/同级合成 · 🔋强化相邻</span>
-        <button id="btn-sell-selected" class="btn btn-danger" style="padding:3px 8px;font-size:11px;display:none;">出售回收</button>
-      </div>
-
-      <div id="bag-grid" class="bag-grid"></div>
-      <div id="shop-row" class="shop-row"></div>
-
-      <div class="action-bar">
-        <button id="btn-refresh" class="btn btn-secondary">🔄 刷新 (2)</button>
-        <button id="btn-ad-expand" class="btn btn-ad">📺 免费扩2格</button>
-        <button id="btn-start-wave" class="btn btn-primary">🔥 开始第 1 波</button>
-      </div>
-    </div>
-
-    <!-- 首页大厅 -->
-    <div id="home-overlay" class="overlay show">
-      <div class="modal-card">
-        <div class="hero-badge" id="home-badge">OpenGame Game-as-Code 架构</div>
-        <h1 class="modal-title" id="home-title" style="font-size:24px;">钢铁堡垒 · 末日防线</h1>
-        <p class="modal-sub" id="home-sub">3D 战车拼装 · 肉鸽割草守城</p>
-
-        <div class="hud-row" style="justify-content:center;margin-bottom:8px;">
-          <span class="pill" id="meta-gold">🪙 金币 160</span>
-          <span class="pill" id="meta-gems">💎 钻石 50</span>
-          <span class="pill" id="meta-adfree" style="display:none;border-color:#22c55e;color:#4ade80;">👑 免广告特权</span>
+    <!-- 全屏实景大厅（不遮挡 3D 昼间防线） -->
+    <div id="home-layer">
+      <div class="home-top-bar">
+        <div class="res-group">
+          <div class="res-pill"><span class="svg-ico" data-icon="gold"></span><span id="meta-gold">200</span></div>
+          <div class="res-pill"><span class="svg-ico" data-icon="gem"></span><span id="meta-gems">60</span></div>
+          <span class="vip-tag" id="meta-adfree">免广告特权</span>
         </div>
+        <button id="btn-mute" class="hud-btn" title="音效开关"><span class="svg-ico" data-icon="sound"></span></button>
+      </div>
 
-        <div class="stage-selector">
-          <button id="btn-stage-prev" class="btn btn-secondary" style="padding:6px 12px;">◀</button>
+      <div class="home-center-hero">
+        <h1 class="game-logo" id="home-title">绝地防线</h1>
+        <div class="game-sub" id="home-sub">重装火力防线 · 爽感技能割草</div>
+        <div class="stage-banner">
+          <button id="btn-stage-prev" class="stage-arrow">◀</button>
           <div>
-            <div id="home-stage-name" style="font-weight:900;font-size:15px;">第 1 关 · 前沿哨站</div>
-            <div id="home-stage-tip" style="font-size:11px;color:#94a3b8;margin-top:2px;">最高解锁：第 1 关</div>
+            <div id="home-stage-name" style="font-size:15px;font-weight:900;">第 1 关 · 1号公路检查站</div>
+            <div id="home-stage-tip" style="font-size:11px;color:#cbd5e1;margin-top:2px;">最高进度：第 1 关 / 共 5 关</div>
           </div>
-          <button id="btn-stage-next" class="btn btn-secondary" style="padding:6px 12px;">▶</button>
+          <button id="btn-stage-next" class="stage-arrow">▶</button>
         </div>
+      </div>
 
-        <button id="btn-play" class="btn btn-primary" style="width:100%;padding:13px;font-size:16px;">
-          🚀 立即出击
+      <div class="home-bottom-area">
+        <button id="btn-play" class="cta-play-btn">
+          <span class="svg-ico" data-icon="play"></span>
+          <span>开始战斗</span>
         </button>
-
-        <div class="home-nav">
-          <button id="btn-open-tech" class="btn btn-secondary">🛠️ 基地科技</button>
-          <button id="btn-open-iap" class="btn btn-ad">💎 特权商城</button>
-          <button id="btn-switch-theme" class="btn btn-secondary">🎨 切换题材</button>
+        <div class="bottom-nav">
+          <button id="btn-open-tech" class="nav-tab">
+            <span class="svg-ico" data-icon="tech"></span>
+            <span>火力核心</span>
+          </button>
+          <button id="btn-open-iap" class="nav-tab">
+            <span class="svg-ico" data-icon="shop"></span>
+            <span>特权商城</span>
+          </button>
+          <button id="btn-switch-theme" class="nav-tab">
+            <span class="svg-ico" data-icon="theme"></span>
+            <span id="theme-btn-label">切换题材</span>
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- 肉鸽三选一词条弹窗 -->
-    <div id="affix-overlay" class="overlay">
-      <div class="modal-card">
-        <h2 class="modal-title">⚡ 波次胜利 · 战术强化</h2>
-        <p class="modal-sub">选择 1 项强力词条，或使用激励视频全部带走</p>
-        <div id="affix-list" class="choice-list"></div>
-        <button id="btn-ad-take-all" class="btn btn-ad" style="width:100%;padding:12px;font-size:14px;">
-          📺 我全都要（3 项强化全领）
-        </button>
+    <!-- 全屏无遮挡战斗 HUD -->
+    <div id="battle-hud">
+      <div class="battle-top">
+        <div class="battle-top-row">
+          <span class="hud-chip" id="hud-wave">第 1 关 · 波次 1/5</span>
+          <span class="hud-chip" id="hud-kills">击杀 0</span>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-speed" class="hud-btn">1X</button>
+            <button id="btn-retreat" class="hud-btn"><span class="svg-ico" data-icon="home"></span></button>
+          </div>
+        </div>
+        <div class="xp-bar-wrap">
+          <div id="xp-fill" class="xp-bar-fill"></div>
+          <div id="xp-label" class="xp-bar-label">LV.1 火力进化进度</div>
+        </div>
+      </div>
+
+      <div id="combo-badge" class="combo-badge">0 连杀</div>
+      <div id="boss-banner" class="boss-banner">警告：暴君毁灭者正在逼近防线</div>
+
+      <div class="battle-bottom">
+        <div class="aim-hint">按住屏幕滑动可手动激光集火目标</div>
+        <div class="wall-hp-wrap">
+          <div id="wall-hp-fill" class="wall-hp-fill"></div>
+          <div id="wall-hp-text" class="wall-hp-text">防线耐久 300 / 300</div>
+        </div>
+        <div class="skill-dock">
+          <div id="skill-slots" class="skill-slots"></div>
+          <button id="btn-ult" class="ult-btn">
+            <span class="svg-ico" data-icon="airstrike"></span>
+            <span id="ult-text">空袭 35%</span>
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- 局外科技树弹窗 -->
+    <!-- 局内升级三选一技能弹窗 -->
+    <div id="levelup-overlay" class="overlay">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 class="modal-title" id="levelup-title">火力升级 · 选择一项强化</h2>
+          <p class="modal-sub">自由构筑流派：弹道分裂 / 温压弹 / 冰暴 / 射线 / 战车</p>
+        </div>
+        <div id="levelup-cards" class="card-stack"></div>
+        <div class="btn-row">
+          <button id="btn-ad-refresh" class="g-btn secondary">
+            <span class="svg-ico" data-icon="ad"></span>
+            <span>刷新技能</span>
+          </button>
+          <button id="btn-ad-take-all" class="g-btn ad">
+            <span class="svg-ico" data-icon="ad"></span>
+            <span>我全都要</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 局外火力核心强化弹窗 -->
     <div id="tech-overlay" class="overlay">
-      <div class="modal-card">
-        <h2 class="modal-title">🛠️ 基地科技树（永久生效）</h2>
-        <p class="modal-sub" id="tech-gold-label">当前金币：160</p>
-        <div id="tech-list" class="choice-list"></div>
-        <button id="btn-close-tech" class="btn btn-secondary" style="width:100%;">返回大厅</button>
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 class="modal-title">基地火力核心（永久强化）</h2>
+          <p class="modal-sub" id="tech-gold-label">当前金币：200</p>
+        </div>
+        <div id="tech-list" class="card-stack"></div>
+        <button id="btn-close-tech" class="g-btn secondary" style="width:100%;">返回防线</button>
       </div>
     </div>
 
-    <!-- IAP 混变特权商城 -->
+    <!-- 特权商城弹窗 -->
     <div id="iap-overlay" class="overlay">
-      <div class="modal-card">
-        <h2 class="modal-title">💎 指挥官补给与特权</h2>
-        <p class="modal-sub">微信/抖音小游戏混变示范（H5 模式点击可体验解锁）</p>
-        <div id="iap-list" class="choice-list"></div>
-        <button id="btn-close-iap" class="btn btn-secondary" style="width:100%;">返回大厅</button>
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 class="modal-title">指挥官特权与补给</h2>
+          <p class="modal-sub">免广告特权卡支持永久一键跳过所有激励视频</p>
+        </div>
+        <div id="iap-list" class="card-stack"></div>
+        <button id="btn-close-iap" class="g-btn secondary" style="width:100%;">返回防线</button>
       </div>
     </div>
 
-    <!-- 结算 / 核弹复活弹窗 -->
+    <!-- 战斗结算 / 核弹复活弹窗 -->
     <div id="result-overlay" class="overlay">
-      <div class="modal-card" style="text-align:center;">
-        <h2 class="modal-title" id="result-title">🎉 防线守卫成功！</h2>
-        <p class="modal-sub" id="result-stats">击杀 0 · 总伤害 0</p>
-        <div class="pill" id="result-reward" style="margin-bottom:12px;font-size:14px;">🪙 +180 金币 · 💎 +30 钻石</div>
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <button id="btn-revive-nuke" class="btn btn-ad" style="display:none;padding:12px;font-size:14px;">
-            ☢️ 看广告核弹清屏复活（恢复70%装甲）
+      <div class="modal-panel" style="text-align:center;">
+        <div class="modal-header">
+          <h2 class="modal-title" id="result-title">防线守卫成功</h2>
+          <p class="modal-sub" id="result-stats">击杀 0 · 总输出 0</p>
+        </div>
+        <div style="display:inline-flex;gap:12px;margin-bottom:14px;" class="res-pill" id="result-reward">
+          +220 金币 / +35 钻石
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button id="btn-revive-nuke" class="g-btn ad" style="display:none;width:100%;">
+            <span class="svg-ico" data-icon="ad"></span>
+            <span>核弹清屏复活（恢复75%耐久）</span>
           </button>
-          <button id="btn-double-reward" class="btn btn-ad" style="padding:12px;font-size:14px;">
-            📺 激励视频 · 双倍领取奖励
+          <button id="btn-double-reward" class="g-btn ad" style="width:100%;">
+            <span class="svg-ico" data-icon="ad"></span>
+            <span>双倍领取本局奖励</span>
           </button>
-          <button id="btn-result-home" class="btn btn-primary" style="padding:12px;font-size:14px;">
-            领取并返回基地
-          </button>
+          <button id="btn-result-home" class="g-btn primary" style="width:100%;">领取并返回基地</button>
         </div>
       </div>
     </div>
 
-    <!-- H5 模拟激励视频倒计时弹窗 -->
+    <!-- H5 模拟激励视频倒计时 -->
     <div id="mock-ad-overlay" class="overlay">
-      <div class="modal-card" style="text-align:center;">
-        <h2 class="modal-title">📺 模拟激励视频广告</h2>
-        <p class="modal-sub" id="mock-ad-desc">微信/抖音真机环境会自动拉起平台激励视频组件</p>
-        <div id="mock-ad-timer" style="font-size:32px;font-weight:900;color:#4ade80;margin:14px 0;">2s</div>
-        <button id="btn-mock-ad-cancel" class="btn btn-secondary" style="width:100%;">放弃奖励</button>
+      <div class="modal-panel" style="text-align:center;">
+        <div class="modal-header">
+          <h2 class="modal-title">激励视频播放中</h2>
+          <p class="modal-sub" id="mock-ad-desc">微信/抖音真机环境会自动拉起平台激励视频</p>
+        </div>
+        <div id="mock-ad-timer" style="font-size:34px;font-weight:900;color:#4ade80;margin:14px 0;">2s</div>
+        <button id="btn-mock-ad-cancel" class="g-btn secondary" style="width:100%;">放弃奖励</button>
       </div>
     </div>
   </div>
@@ -146,10 +181,11 @@
   <script src="./config/themes/cyber-mecha.js"></script>
   <script src="./config/game-config.js"></script>
   <script src="./src/platform/miniapp-bridge.js"></script>
-  <script src="./src/core/bag-grid.js"></script>
+  <script src="./src/audio/sfx.js"></script>
   <script src="./src/core/meta-save.js"></script>
   <script src="./src/core/combat-sim.js"></script>
   <script src="./src/render/scene3d.js"></script>
+  <script src="./src/ui/icons.js"></script>
   <script src="./src/ui/ui-controller.js"></script>
   <script src="./src/main.js"></script>
 </body>
