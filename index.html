@@ -94,22 +94,23 @@
       </div>
     </div>
 
-    <!-- 局内升级三选一技能弹窗 -->
+    <!-- 局内升级三选一竖版三卡牌（无黑框悬浮设计） -->
     <div id="levelup-overlay" class="overlay">
-      <div class="modal-panel">
-        <div class="modal-header">
-          <h2 class="modal-title" id="levelup-title">火力升级 · 选择一项强化</h2>
-          <p class="modal-sub">自由构筑流派：弹力分裂球 / 烈焰灌篮 / 冰风暴 / 镭射 / 潮车</p>
+      <div class="levelup-stage">
+        <div class="levelup-header">
+          <div class="levelup-lv-badge" id="levelup-lv-badge">LV.2 火力进化</div>
+          <h2 class="levelup-ribbon-title" id="levelup-title">选择一张强化卡牌</h2>
+          <p class="levelup-sub">自由构筑流派：分裂篮球 / 烈焰灌篮 / 冰风暴 / 镭射 / 潮车</p>
         </div>
-        <div id="levelup-cards" class="card-stack"></div>
-        <div class="btn-row">
+        <div id="levelup-cards" class="tarot-grid"></div>
+        <div class="levelup-actions">
           <button id="btn-ad-refresh" class="g-btn secondary">
             <span class="svg-ico" data-icon="ad"></span>
             <span>刷新技能</span>
           </button>
           <button id="btn-ad-take-all" class="g-btn ad">
             <span class="svg-ico" data-icon="ad"></span>
-            <span>我全都要</span>
+            <span>我全都要 (3张全领)</span>
           </button>
         </div>
       </div>

@@ -16,24 +16,24 @@
   };
 
   const UPGRADE_CARDS = [
-    { id: 'gun_multishot', skillId: 'gun', name: '多重篮球齐射 +1', rarity: 'gold', desc: '每次额外并发 +1 颗高速旋转篮球，横扫全场', maxPicks: 3, apply: (s) => { s.gun.multishot += 1; s.skillLevels.gun++; } },
-    { id: 'gun_burst', skillId: 'gun', name: '极速连发 +1', rarity: 'gold', desc: '每次射击连续抛射 +1 轮篮球弹幕', maxPicks: 2, apply: (s) => { s.gun.burst += 1; s.skillLevels.gun++; } },
-    { id: 'gun_split', skillId: 'gun', name: '弹力分裂篮球', rarity: 'gold', desc: '篮球命中后向四周弹射分裂 4 颗迷你篮球（清屏神技）', maxPicks: 2, apply: (s) => { s.gun.splitCount += 4; s.skillLevels.gun++; } },
-    { id: 'gun_pierce', skillId: 'gun', name: '大力穿心球', rarity: 'purple', desc: '篮球额外穿透 +2 名敌人，伤害 +25%', maxPicks: 3, apply: (s) => { s.gun.pierce += 2; s.gun.damageMult += 0.25; s.skillLevels.gun++; } },
-    { id: 'gun_fire', skillId: 'gun', name: '火焰暴扣球', rarity: 'purple', desc: '篮球命中引发火焰爆炸并点燃周围敌人', maxPicks: 2, apply: (s) => { s.gun.explosiveRadius += 1.35; s.gun.burnDps += 18; s.skillLevels.gun++; } },
-    { id: 'gun_rapid', skillId: 'gun', name: '节奏超频手速', rarity: 'blue', desc: '射击速度 +30%，暴击率 +10%', maxPicks: 3, apply: (s) => { s.gun.fireRateMult += 0.30; s.gun.critChance += 0.10; s.skillLevels.gun++; } },
+    { id: 'gun_multishot', skillId: 'gun', name: '多重篮球齐射', stat: '弹道 +1', rarity: 'gold', desc: '每次额外并发 1 颗旋转篮球横扫全场', maxPicks: 3, apply: (s) => { s.gun.multishot += 1; s.skillLevels.gun++; } },
+    { id: 'gun_burst', skillId: 'gun', name: '极速连发弹匣', stat: '连发 +1', rarity: 'gold', desc: '每次射击连续抛射 1 轮密集篮球弹幕', maxPicks: 2, apply: (s) => { s.gun.burst += 1; s.skillLevels.gun++; } },
+    { id: 'gun_split', skillId: 'gun', name: '弹力分裂篮球', stat: '分裂 ×4', rarity: 'gold', desc: '命中后向四周弹射 4 颗迷你篮球清屏', maxPicks: 2, apply: (s) => { s.gun.splitCount += 4; s.skillLevels.gun++; } },
+    { id: 'gun_pierce', skillId: 'gun', name: '大力穿心球', stat: '穿透 +2', rarity: 'purple', desc: '额外穿透 2 名敌人且基础伤害 +25%', maxPicks: 3, apply: (s) => { s.gun.pierce += 2; s.gun.damageMult += 0.25; s.skillLevels.gun++; } },
+    { id: 'gun_fire', skillId: 'gun', name: '火焰暴扣球', stat: '范围灼烧', rarity: 'purple', desc: '命中引发火焰爆炸并点燃周围鸡群', maxPicks: 2, apply: (s) => { s.gun.explosiveRadius += 1.35; s.gun.burnDps += 18; s.skillLevels.gun++; } },
+    { id: 'gun_rapid', skillId: 'gun', name: '节奏超频手速', stat: '射速 +30%', rarity: 'blue', desc: '射击速度 +30%，暴击率额外 +10%', maxPicks: 3, apply: (s) => { s.gun.fireRateMult += 0.30; s.gun.critChance += 0.10; s.skillLevels.gun++; } },
 
-    { id: 'unlock_thermo', skillId: 'thermo', name: '烈焰灌篮弹', rarity: 'purple', desc: '发射巨型火焰灌篮弹，大范围爆破并点燃球场', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.thermo = 1; } },
-    { id: 'up_thermo', skillId: 'thermo', name: '超级暴扣连弹', rarity: 'purple', requiresSkill: 'thermo', desc: '灌篮弹伤害 +50%，范围 +30%，额外连发 +1 枚', maxPicks: 3, apply: (s) => { s.skillLevels.thermo++; s.skillMods.thermoCount += 1; s.skillMods.thermoDmg += 0.5; } },
-    { id: 'unlock_frost', skillId: 'frost', name: '极寒冰风暴', rarity: 'blue', desc: '在怪群最密集处召唤冰暴，大范围冻结成冰雕', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.frost = 1; } },
-    { id: 'up_frost', skillId: 'frost', name: '绝对零度冰场', rarity: 'purple', requiresSkill: 'frost', desc: '冰暴范围 +35%，伤害 +55%，冷却缩短 20%', maxPicks: 3, apply: (s) => { s.skillLevels.frost++; s.skillMods.frostDmg += 0.55; s.skillMods.frostCd *= 0.8; } },
-    { id: 'unlock_laser', skillId: 'laser', name: '聚光镭射炮', rarity: 'purple', desc: '舞台高能紫光纵深横扫，瞬间清空一整列敌人', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.laser = 1; } },
-    { id: 'up_laser', skillId: 'laser', name: '双倍聚光灯', rarity: 'gold', requiresSkill: 'laser', desc: '聚光镭射伤害 +55%，光束数量 +1 道', maxPicks: 3, apply: (s) => { s.skillLevels.laser++; s.skillMods.laserCount += 1; s.skillMods.laserDmg += 0.55; } },
-    { id: 'unlock_car', skillId: 'car', name: '潮车全线漂移', rarity: 'purple', desc: '呼叫黑金涂鸦潮车全速冲锋，碾压并击飞成排敌人', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.car = 1; } },
-    { id: 'up_car', skillId: 'car', name: '豪华漂移车队', rarity: 'gold', requiresSkill: 'car', desc: '每次额外出动 +1 辆潮车，撞击伤害 +45%', maxPicks: 3, apply: (s) => { s.skillLevels.car++; s.skillMods.carCount += 1; s.skillMods.carDmg += 0.45; } },
-    { id: 'unlock_lightning', skillId: 'lightning', name: '电音连锁闪电', rarity: 'blue', desc: '释放狂暴电音闪电，在敌群中连续跳跃电击 5 次', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.lightning = 1; } },
-    { id: 'up_lightning', skillId: 'lightning', name: '狂欢雷暴节拍', rarity: 'purple', requiresSkill: 'lightning', desc: '闪电弹射目标 +3，伤害 +50%，冷却缩短 18%', maxPicks: 3, apply: (s) => { s.skillLevels.lightning++; s.skillMods.lightningChains += 3; s.skillMods.lightningDmg += 0.5; } },
-    { id: 'wall_repair', skillId: 'gun', name: '舞台紧急加固', rarity: 'blue', desc: '立即恢复防线 35% 耐久，最大耐久 +20%', maxPicks: 2, apply: (s) => { s.maxHp = Math.round(s.maxHp * 1.2); s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * 0.35)); } }
+    { id: 'unlock_thermo', skillId: 'thermo', name: '烈焰灌篮弹', stat: '范围爆破', rarity: 'purple', desc: '巨型火焰灌篮砸下，爆破并点燃球场', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.thermo = 1; } },
+    { id: 'up_thermo', skillId: 'thermo', name: '超级暴扣连弹', stat: '伤害 +50%', rarity: 'purple', requiresSkill: 'thermo', desc: '范围 +30%，额外连发 +1 枚灌篮弹', maxPicks: 3, apply: (s) => { s.skillLevels.thermo++; s.skillMods.thermoCount += 1; s.skillMods.thermoDmg += 0.5; } },
+    { id: 'unlock_frost', skillId: 'frost', name: '极寒冰风暴', stat: '冻结 1.5s', rarity: 'blue', desc: '怪群最密集处召唤冰暴冻成冰雕', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.frost = 1; } },
+    { id: 'up_frost', skillId: 'frost', name: '绝对零度冰场', stat: '范围 +35%', rarity: 'purple', requiresSkill: 'frost', desc: '冰暴伤害 +55%，技能冷却缩短 20%', maxPicks: 3, apply: (s) => { s.skillLevels.frost++; s.skillMods.frostDmg += 0.55; s.skillMods.frostCd *= 0.8; } },
+    { id: 'unlock_laser', skillId: 'laser', name: '聚光镭射炮', stat: '纵深贯穿', rarity: 'purple', desc: '舞台高能紫光横扫清空一整列鸡群', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.laser = 1; } },
+    { id: 'up_laser', skillId: 'laser', name: '双倍聚光灯', stat: '光束 +1', rarity: 'gold', requiresSkill: 'laser', desc: '聚光镭射伤害 +55%，双束齐射', maxPicks: 3, apply: (s) => { s.skillLevels.laser++; s.skillMods.laserCount += 1; s.skillMods.laserDmg += 0.55; } },
+    { id: 'unlock_car', skillId: 'car', name: '潮车全线漂移', stat: '击退碾压', rarity: 'purple', desc: '黑金涂鸦战车全速冲锋撞飞成排鸡仔', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.car = 1; } },
+    { id: 'up_car', skillId: 'car', name: '豪华漂移车队', stat: '战车 +1', rarity: 'gold', requiresSkill: 'car', desc: '每次额外出动 1 辆战车，伤害 +45%', maxPicks: 3, apply: (s) => { s.skillLevels.car++; s.skillMods.carCount += 1; s.skillMods.carDmg += 0.45; } },
+    { id: 'unlock_lightning', skillId: 'lightning', name: '电音连锁闪电', stat: '弹射 ×5', rarity: 'blue', desc: '狂暴电音闪电在鸡群中跳跃电击 5 次', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.lightning = 1; } },
+    { id: 'up_lightning', skillId: 'lightning', name: '狂欢雷暴节拍', stat: '弹射 +3', rarity: 'purple', requiresSkill: 'lightning', desc: '闪电伤害 +50%，技能冷却缩短 18%', maxPicks: 3, apply: (s) => { s.skillLevels.lightning++; s.skillMods.lightningChains += 3; s.skillMods.lightningDmg += 0.5; } },
+    { id: 'wall_repair', skillId: 'gun', name: '舞台紧急加固', stat: '回血 +35%', rarity: 'blue', desc: '立即恢复 35% 耐久，最大耐久 +20%', maxPicks: 2, apply: (s) => { s.maxHp = Math.round(s.maxHp * 1.2); s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * 0.35)); } }
   ];
 
   // 魔性鸡仔家族（含打篮球、唱、跳、中分头、背带裤 + 4种特色小Boss + 第4关超级大Boss）

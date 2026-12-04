@@ -690,3 +690,206 @@ body {
 .toast.show {
   opacity: 1;
 }
+
+/* ================= 升级三选一：无黑框悬浮竖版三卡牌 ================= */
+@keyframes tarotShimmer {
+  0% { transform: translateX(-140%) skewX(-22deg); }
+  100% { transform: translateX(240%) skewX(-22deg); }
+}
+
+@keyframes tarotDeal {
+  0% { opacity: 0; transform: translateY(34px) scale(0.86); }
+  100% { opacity: 1; }
+}
+
+.levelup-stage {
+  width: 100%;
+  padding: 6px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.levelup-header {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.levelup-lv-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  color: #fde047;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.levelup-ribbon-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 2px;
+  background: linear-gradient(180deg, #fef08a 15%, #f59e0b 65%, #ea580c 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.78));
+}
+
+.levelup-sub {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: #cbd5e1;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.tarot-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  margin-bottom: 20px;
+}
+
+.tarot-card {
+  position: relative;
+  border-radius: 14px;
+  padding: 10px 6px 10px;
+  min-height: 238px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.18s cubic-bezier(.22, 1, .36, 1), box-shadow 0.18s ease;
+  animation: tarotDeal 0.28s ease-out backwards;
+}
+
+.tarot-card.pos-0 { transform: rotate(-2deg) translateY(6px); animation-delay: 0.02s; }
+.tarot-card.pos-1 { transform: translateY(-6px) scale(1.03); z-index: 2; animation-delay: 0.08s; }
+.tarot-card.pos-2 { transform: rotate(2deg) translateY(6px); animation-delay: 0.14s; }
+
+.tarot-card:hover,
+.tarot-card:active {
+  transform: translateY(-12px) scale(1.06) rotate(0deg) !important;
+  z-index: 10;
+}
+
+.tarot-card.rarity-blue {
+  background: linear-gradient(180deg, #1e3a5f 0%, #13233b 55%, #0c1729 100%);
+  border: 2.5px solid #38bdf8;
+  box-shadow: 0 10px 22px rgba(2, 132, 199, 0.35), inset 0 1px 0 rgba(186, 230, 253, 0.45);
+}
+
+.tarot-card.rarity-purple {
+  background: linear-gradient(180deg, #3b1c63 0%, #231140 55%, #140a26 100%);
+  border: 2.5px solid #c084fc;
+  box-shadow: 0 10px 24px rgba(168, 85, 247, 0.42), inset 0 1px 0 rgba(233, 213, 255, 0.5);
+}
+
+.tarot-card.rarity-gold {
+  background: linear-gradient(180deg, #5c330c 0%, #381e08 55%, #1f1106 100%);
+  border: 2.5px solid #facc15;
+  box-shadow: 0 12px 28px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(254, 240, 138, 0.78);
+}
+
+.tarot-card.rarity-gold::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.34), transparent);
+  animation: tarotShimmer 2.5s infinite;
+  pointer-events: none;
+}
+
+.tarot-tag {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #fff;
+}
+.tarot-card.rarity-blue .tarot-tag { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+.tarot-card.rarity-purple .tarot-tag { background: linear-gradient(90deg, #9333ea, #c084fc); }
+.tarot-card.rarity-gold .tarot-tag { background: linear-gradient(90deg, #d97706, #f59e0b); color: #fffbeb; }
+
+.tarot-art {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  margin: 10px 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tarot-art .svg-ico {
+  width: 34px;
+  height: 34px;
+}
+.tarot-card.rarity-blue .tarot-art {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.35), rgba(15, 23, 42, 0.85));
+  border: 2px solid #7dd3fc;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+}
+.tarot-card.rarity-purple .tarot-art {
+  background: radial-gradient(circle, rgba(192, 132, 252, 0.4), rgba(15, 23, 42, 0.85));
+  border: 2px solid #e9d5ff;
+  box-shadow: 0 0 16px rgba(192, 132, 252, 0.55);
+}
+.tarot-card.rarity-gold .tarot-art {
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.5), rgba(45, 22, 6, 0.9));
+  border: 2.5px solid #fef08a;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.72);
+}
+
+.tarot-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.tarot-stat {
+  margin-top: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.38);
+  color: #fde047;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.tarot-desc {
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.32;
+  color: #e2e8f0;
+  opacity: 0.92;
+  flex: 1;
+}
+
+.tarot-pick {
+  margin-top: 8px;
+  width: 100%;
+  padding: 4px 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.levelup-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 10px;
+}
+

@@ -70,6 +70,7 @@
         btnUlt: $('btn-ult'),
         ultText: $('ult-text'),
         levelupOverlay: $('levelup-overlay'),
+        levelupLvBadge: $('levelup-lv-badge'),
         levelupTitle: $('levelup-title'),
         levelupCards: $('levelup-cards'),
         btnAdRefresh: $('btn-ad-refresh'),
@@ -413,25 +414,42 @@
 
     renderLevelUpModal() {
       const Icons = root.IronBastion.Icons;
-      this.el.levelupTitle.textContent = `火力升级 LV.${this.sim.level} · 选择强化`;
+      if (this.el.levelupLvBadge) {
+        this.el.levelupLvBadge.textContent = `LV.${this.sim.level} 火力进化`;
+      }
+      this.el.levelupTitle.textContent = '选择一张强化卡牌';
       this.el.levelupCards.innerHTML = '';
 
-      this.sim.levelUpChoices.forEach((card, idx) => {
+      // 自动把最高品质卡牌放到中间 C 位展示
+      const rank = { gold: 3, purple: 2, blue: 1 };
+      const indexed = this.sim.levelUpChoices.map((card, origIdx) => ({ card, origIdx }));
+      if (indexed.length === 3) {
+        indexed.sort((a, b) => (rank[b.card.rarity] || 0) - (rank[a.card.rarity] || 0));
+        // [最高, 次高, 最低] -> 重排为 [次高, 最高(C位), 最低]
+        const arranged = [indexed[1], indexed[0], indexed[2]];
+        indexed.splice(0, 3, ...arranged);
+      }
+
+      indexed.forEach(({ card, origIdx }, pos) => {
         const div = document.createElement('div');
-        div.className = `skill-card ${card.rarity}`;
-        const tag = card.isUnlock ? '新技能' : card.skillId === 'gun' ? '枪线进化' : '技能强化';
+        div.className = `tarot-card rarity-${card.rarity} pos-${pos}`;
+        const tag = card.isUnlock
+          ? '新技能'
+          : card.rarity === 'gold'
+          ? '传说 · 推荐'
+          : card.skillId === 'gun'
+          ? '枪线进化'
+          : '技能强化';
         div.innerHTML = `
-          <div class="skill-card-icon"><span class="svg-ico">${Icons[card.skillId] || Icons.gun}</span></div>
-          <div class="skill-card-body">
-            <div class="skill-card-top">
-              <span class="skill-card-name">${card.name}</span>
-              <span class="rarity-pill">${tag}</span>
-            </div>
-            <div class="skill-card-desc">${card.desc}</div>
-          </div>
+          <span class="tarot-tag">${tag}</span>
+          <div class="tarot-art"><span class="svg-ico">${Icons[card.skillId] || Icons.gun}</span></div>
+          <div class="tarot-name">${card.name}</div>
+          <div class="tarot-stat">${card.stat || '火力强化'}</div>
+          <div class="tarot-desc">${card.desc}</div>
+          <div class="tarot-pick">点击选择</div>
         `;
         div.onclick = () => {
-          this.sim.chooseLevelUp(idx, false);
+          this.sim.chooseLevelUp(origIdx, false);
           this.el.levelupOverlay.classList.remove('show');
           this.toast(`已装备：${card.name}`);
           this.renderBattleHUD();
