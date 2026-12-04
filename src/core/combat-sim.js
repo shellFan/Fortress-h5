@@ -46,6 +46,7 @@
       this.runTime = 0;
       this.reviveUsed = false;
       this.doubleRewardClaimed = false;
+      this.bossIntro = null; // { enemy, elapsed, duration, centerZ, backZ }
       this._seq = 1;
 
       this.maxHp = Math.round(Config.BASE_WALL_HP * this.metaBonuses.hpMult);
@@ -189,6 +190,27 @@
         hitFlash: 0
       };
       this.enemies.push(e);
+
+      // Boss 生成时立刻触发 C 位正中登场演出（暂停攻击 -> 正中降临摆 Pose -> 退回后方开战）
+      if (e.isBoss) {
+        e.x = 0;
+        e.baseX = 0;
+        e.z = -11.2;
+        this.projectiles = []; // 清空在途子弹，避免演出期误伤
+        this.bossIntro = {
+          enemy: e,
+          elapsed: 0,
+          duration: 2.75,
+          centerZ: -11.2,
+          backZ: -23.0,
+          scaleBoost: 1.0
+        };
+        this.pushEvent('boss_intro_start', {
+          name: e.name,
+          bannerText: tpl.bannerText || `警告：${e.name}登场！`,
+          isMegaBoss: !!e.isMegaBoss
+        });
+      }
     }
 
     _pickTarget() {
@@ -482,6 +504,44 @@
       dt = Math.min(Math.max(dt, 0), 0.1) * this.speedMult;
       if (this.phase !== 'BATTLE') return;
       this.runTime += dt;
+
+      // 0. Boss 正中登场动画演出期间：暂停我方攻击、技能、刷怪与小怪移动
+      if (this.bossIntro) {
+        const bi = this.bossIntro;
+        bi.elapsed += dt / Math.max(1, this.speedMult); // 演出保持标准 1x 电影节奏
+        const e = bi.enemy;
+        if (bi.elapsed < 0.55) {
+          // 阶段1：从正中上方砸落到球场正中央
+          const p = bi.elapsed / 0.55;
+          e.x = 0;
+          e.z = bi.centerZ;
+          bi.dropHeight = (1 - p * p) * 260;
+          bi.scaleBoost = 1.0 + p * 0.35;
+        } else if (bi.elapsed < 2.0) {
+          // 阶段2：在球场正中间 C 位特写展示 + 喊出搞笑台词
+          e.x = 0;
+          e.z = bi.centerZ;
+          bi.dropHeight = 0;
+          bi.scaleBoost = 1.35 + Math.sin((bi.elapsed - 0.55) * 8) * 0.06;
+        } else if (bi.elapsed < bi.duration) {
+          // 阶段3：平滑跃回球场后方准备带队冲锋
+          const p = (bi.elapsed - 2.0) / (bi.duration - 2.0);
+          const ease = 1 - Math.pow(1 - p, 3);
+          e.x = 0;
+          e.baseX = 0;
+          e.z = bi.centerZ + (bi.backZ - bi.centerZ) * ease;
+          bi.dropHeight = Math.sin(p * Math.PI) * 90;
+          bi.scaleBoost = 1.35 - 0.35 * ease;
+        } else {
+          // 演出结束，恢复全场战斗！
+          e.x = 0;
+          e.baseX = 0;
+          e.z = bi.backZ;
+          this.bossIntro = null;
+          this.pushEvent('boss_intro_end', {});
+        }
+        return;
+      }
 
       if (this.comboTimer > 0) {
         this.comboTimer -= dt;

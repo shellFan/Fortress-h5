@@ -146,6 +146,17 @@
           }
           this.shakeTrauma = 1.0;
           if (SFX) SFX.playExplosion(true);
+        } else if (ev.type === 'boss_intro_start') {
+          this.shakeTrauma = 0.85;
+          this.fxList.push({
+            kind: 'explosion',
+            x: 0,
+            z: -11.2,
+            radius: ev.payload.isMegaBoss ? 5.2 : 3.6,
+            life: 0.45,
+            maxLife: 0.45
+          });
+          if (SFX) SFX.playExplosion(true);
         } else if (ev.type === 'level_up') {
           if (SFX) SFX.playLevelUp();
         }
@@ -404,13 +415,16 @@
     }
 
     // 渲染高清真透明厚涂敌人精灵 + 5种魔性特色配件（篮球/麦克风音符/舞步圈/中分/背带裤）+ Boss台词气泡
-    _drawEnemy(ctx, e, runTime) {
+    _drawEnemy(ctx, e, runTime, introState) {
       const p = this.worldToScreen(e.x, e.z);
-      const baseSize = (e.isMegaBoss ? 132 : e.isMiniBoss ? 92 : 52 * e.scale) * p.scale;
+      const isIntroFocus = introState && introState.enemy === e;
+      const introScale = isIntroFocus ? (introState.scaleBoost || 1.3) : 1.0;
+      const dropY = isIntroFocus ? (introState.dropHeight || 0) : 0;
+      const baseSize = (e.isMegaBoss ? 132 : e.isMiniBoss ? 92 : 52 * e.scale) * p.scale * introScale;
       const waddleSpeed = e.zigzag ? 16 : 11;
       const waddleAmp = e.zigzag ? 0.24 : 0.12;
-      const waddle = e.freezeTimer > 0 ? 0 : Math.sin(runTime * waddleSpeed + e.uid) * waddleAmp;
-      const bounce = e.freezeTimer > 0 ? 0 : Math.abs(Math.sin(runTime * waddleSpeed + e.uid)) * (e.zigzag ? 8 : 5) * p.scale;
+      const waddle = e.freezeTimer > 0 || isIntroFocus ? 0 : Math.sin(runTime * waddleSpeed + e.uid) * waddleAmp;
+      const bounce = e.freezeTimer > 0 || isIntroFocus ? 0 : Math.abs(Math.sin(runTime * waddleSpeed + e.uid)) * (e.zigzag ? 8 : 5) * p.scale;
 
       ctx.save();
       ctx.translate(p.x, p.y);
@@ -436,7 +450,7 @@
         }
       }
 
-      ctx.translate(0, -baseSize * 0.46 - bounce);
+      ctx.translate(0, -baseSize * 0.46 - bounce - dropY);
       ctx.rotate(waddle);
 
       const sprite = this.sprites[e.spriteKey || e.typeId] || this.sprites.zombie;
@@ -593,7 +607,7 @@
       // 精致立体血条
       const barW = (e.isMegaBoss ? 104 : e.isMiniBoss ? 72 : 38) * p.scale;
       const barH = e.isBoss ? 8.5 : 5.5;
-      const barY = p.y - baseSize * 1.02 - bounce;
+      const barY = p.y - baseSize * 1.02 - bounce - dropY;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
       ctx.beginPath();
       ctx.roundRect(p.x - barW * 0.5, barY, barW, barH, 3);
@@ -892,10 +906,30 @@
         ctx.restore();
       }
 
-      // 4. 敌人按远近排序绘制
+      // 4. 敌人按远近排序绘制（Boss 登场演出时压暗周边并打下 C 位舞台聚光灯！）
       const sortedEnemies = sim.enemies.slice().sort((a, b) => a.z - b.z);
+      const introBoss = sim.bossIntro ? sim.bossIntro.enemy : null;
       for (const e of sortedEnemies) {
-        this._drawEnemy(ctx, e, sim.runTime);
+        if (e === introBoss) continue;
+        this._drawEnemy(ctx, e, sim.runTime, null);
+      }
+      if (introBoss) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(8, 12, 24, 0.58)';
+        ctx.fillRect(0, 0, this.w, this.h);
+        const bp = this.worldToScreen(introBoss.x, introBoss.z);
+        ctx.globalCompositeOperation = 'lighter';
+        const spot = ctx.createRadialGradient(bp.x, bp.y - 40, 12, bp.x, bp.y - 40, 160);
+        spot.addColorStop(0, 'rgba(254, 240, 138, 0.48)');
+        spot.addColorStop(0.55, 'rgba(249, 115, 22, 0.22)');
+        spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = spot;
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y - 40, 160, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        this._drawEnemy(ctx, introBoss, sim.runTime, sim.bossIntro);
       }
 
       // 5. 装甲潮车

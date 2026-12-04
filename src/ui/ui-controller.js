@@ -340,12 +340,12 @@
       for (const ev of events) {
         if (ev.type === 'damage_number') {
           this._spawnDamageNumber(ev.payload);
-        } else if (ev.type === 'wave_start' && ev.payload.hasBoss) {
+        } else if (ev.type === 'boss_intro_start') {
           this.el.bossBanner.textContent =
             ev.payload.bannerText || '警告：巨无霸黑金鸡王登场！';
           this.el.bossBanner.classList.add('show');
           clearTimeout(this._bossBannerTimer);
-          this._bossBannerTimer = setTimeout(() => this.el.bossBanner.classList.remove('show'), 3200);
+          this._bossBannerTimer = setTimeout(() => this.el.bossBanner.classList.remove('show'), 2700);
         } else if (ev.type === 'level_up') {
           this.renderLevelUpModal();
           this.el.levelupOverlay.classList.add('show');
