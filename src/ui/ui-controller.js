@@ -164,7 +164,7 @@
       document.documentElement.style.setProperty('--accent-2', theme.palette.uiAccent2);
       this.el.homeTitle.textContent = theme.name;
       this.el.homeSub.textContent = theme.subtitle;
-      this.el.themeBtnLabel.textContent = theme.id === 'military' ? '赛博换肤' : '末日换肤';
+      this.el.themeBtnLabel.textContent = theme.id === 'military' ? '夜场换肤' : '昼场换肤';
       this.scene3d.applyTheme(theme);
     }
 
@@ -369,7 +369,7 @@
       const Icons = root.IronBastion.Icons;
       const stage = this.sim.stageConfig;
       this.el.hudWave.textContent = `第 ${stage.stage} 关 · 波次 ${this.sim.waveIndex + 1}/${stage.waves.length}`;
-      this.el.hudKills.textContent = `击杀 ${this.sim.kills}`;
+      this.el.hudKills.textContent = `击退 ${this.sim.kills}`;
 
       const xpPct = Math.min(100, (this.sim.xp / Math.max(1, this.sim.xpToNext)) * 100);
       this.el.xpFill.style.width = `${xpPct}%`;
@@ -386,7 +386,7 @@
       this.el.wallHpFill.style.width = `${hpPct}%`;
       this.el.wallHpFill.style.background =
         hpPct > 45 ? 'linear-gradient(90deg, #16a34a, #4ade80)' : 'linear-gradient(90deg, #dc2626, #f97316)';
-      this.el.wallHpText.textContent = `防线耐久 ${Math.ceil(this.sim.hp)} / ${this.sim.maxHp}`;
+      this.el.wallHpText.textContent = `舞台耐久 ${Math.ceil(this.sim.hp)} / ${this.sim.maxHp}`;
 
       // 技能槽（主枪 + 最多 4 个已解锁协同技能）
       const activeKeys = ['gun', 'thermo', 'frost', 'laser', 'car', 'lightning'].filter(
@@ -405,7 +405,7 @@
 
       // 空袭大招按钮
       const charge = Math.floor(this.sim.ultCharge);
-      this.el.ultText.textContent = charge >= 100 ? '立即空袭' : `空袭 ${charge}%`;
+      this.el.ultText.textContent = charge >= 100 ? '天降金球' : `金球 ${charge}%`;
       this.el.btnUlt.classList.toggle('ready', charge >= 100);
     }
 

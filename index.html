@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>绝地防线 · 3D爽感割草守城</title>
+  <title>酷鸡开炮 · 潮酷篮球防线割草</title>
   <link rel="stylesheet" href="./styles/main.css" />
 </head>
 <body>
@@ -12,7 +12,7 @@
     <div id="damage-layer"></div>
     <div id="toast" class="toast"></div>
 
-    <!-- 全屏实景大厅（不遮挡 3D 昼间防线） -->
+    <!-- 全屏实景大厅（明亮街头球场 + 墨镜酷鸡炮手） -->
     <div id="home-layer">
       <div class="home-top-bar">
         <div class="res-group">
@@ -24,12 +24,12 @@
       </div>
 
       <div class="home-center-hero">
-        <h1 class="game-logo" id="home-title">绝地防线</h1>
-        <div class="game-sub" id="home-sub">重装火力防线 · 爽感技能割草</div>
+        <h1 class="game-logo" id="home-title">酷鸡开炮</h1>
+        <div class="game-sub" id="home-sub">潮酷篮球防线 · 满屏技能割草</div>
         <div class="stage-banner">
           <button id="btn-stage-prev" class="stage-arrow">◀</button>
           <div>
-            <div id="home-stage-name" style="font-size:15px;font-weight:900;">第 1 关 · 1号公路检查站</div>
+            <div id="home-stage-name" style="font-size:15px;font-weight:900;">第 1 关 · 街头半场热身</div>
             <div id="home-stage-tip" style="font-size:11px;color:#cbd5e1;margin-top:2px;">最高进度：第 1 关 / 共 5 关</div>
           </div>
           <button id="btn-stage-next" class="stage-arrow">▶</button>
@@ -39,12 +39,12 @@
       <div class="home-bottom-area">
         <button id="btn-play" class="cta-play-btn">
           <span class="svg-ico" data-icon="play"></span>
-          <span>开始战斗</span>
+          <span>立即开炮</span>
         </button>
         <div class="bottom-nav">
           <button id="btn-open-tech" class="nav-tab">
             <span class="svg-ico" data-icon="tech"></span>
-            <span>火力核心</span>
+            <span>火力养成</span>
           </button>
           <button id="btn-open-iap" class="nav-tab">
             <span class="svg-ico" data-icon="shop"></span>
@@ -52,7 +52,7 @@
           </button>
           <button id="btn-switch-theme" class="nav-tab">
             <span class="svg-ico" data-icon="theme"></span>
-            <span id="theme-btn-label">切换题材</span>
+            <span id="theme-btn-label">夜场换肤</span>
           </button>
         </div>
       </div>
@@ -63,7 +63,7 @@
       <div class="battle-top">
         <div class="battle-top-row">
           <span class="hud-chip" id="hud-wave">第 1 关 · 波次 1/5</span>
-          <span class="hud-chip" id="hud-kills">击杀 0</span>
+          <span class="hud-chip" id="hud-kills">击退 0</span>
           <div style="display:flex;gap:6px;">
             <button id="btn-speed" class="hud-btn">1X</button>
             <button id="btn-retreat" class="hud-btn"><span class="svg-ico" data-icon="home"></span></button>
@@ -71,24 +71,24 @@
         </div>
         <div class="xp-bar-wrap">
           <div id="xp-fill" class="xp-bar-fill"></div>
-          <div id="xp-label" class="xp-bar-label">LV.1 火力进化进度</div>
+          <div id="xp-label" class="xp-bar-label">LV.1 火力进化</div>
         </div>
       </div>
 
-      <div id="combo-badge" class="combo-badge">0 连杀</div>
-      <div id="boss-banner" class="boss-banner">警告：暴君毁灭者正在逼近防线</div>
+      <div id="combo-badge" class="combo-badge">0 连击</div>
+      <div id="boss-banner" class="boss-banner">警告：巨无霸黑金鸡王登场！</div>
 
       <div class="battle-bottom">
-        <div class="aim-hint">按住屏幕滑动可手动激光集火目标</div>
+        <div class="aim-hint">按住球场滑动可手动精准锁头集火</div>
         <div class="wall-hp-wrap">
           <div id="wall-hp-fill" class="wall-hp-fill"></div>
-          <div id="wall-hp-text" class="wall-hp-text">防线耐久 300 / 300</div>
+          <div id="wall-hp-text" class="wall-hp-text">舞台耐久 300 / 300</div>
         </div>
         <div class="skill-dock">
           <div id="skill-slots" class="skill-slots"></div>
           <button id="btn-ult" class="ult-btn">
             <span class="svg-ico" data-icon="airstrike"></span>
-            <span id="ult-text">空袭 35%</span>
+            <span id="ult-text">金球 35%</span>
           </button>
         </div>
       </div>
@@ -99,7 +99,7 @@
       <div class="modal-panel">
         <div class="modal-header">
           <h2 class="modal-title" id="levelup-title">火力升级 · 选择一项强化</h2>
-          <p class="modal-sub">自由构筑流派：弹道分裂 / 温压弹 / 冰暴 / 射线 / 战车</p>
+          <p class="modal-sub">自由构筑流派：弹力分裂球 / 烈焰灌篮 / 冰风暴 / 镭射 / 潮车</p>
         </div>
         <div id="levelup-cards" class="card-stack"></div>
         <div class="btn-row">
@@ -115,15 +115,15 @@
       </div>
     </div>
 
-    <!-- 局外火力核心强化弹窗 -->
+    <!-- 局外火力养成弹窗 -->
     <div id="tech-overlay" class="overlay">
       <div class="modal-panel">
         <div class="modal-header">
-          <h2 class="modal-title">基地火力核心（永久强化）</h2>
+          <h2 class="modal-title">酷鸡火力养成（永久生效）</h2>
           <p class="modal-sub" id="tech-gold-label">当前金币：200</p>
         </div>
         <div id="tech-list" class="card-stack"></div>
-        <button id="btn-close-tech" class="g-btn secondary" style="width:100%;">返回防线</button>
+        <button id="btn-close-tech" class="g-btn secondary" style="width:100%;">返回球场</button>
       </div>
     </div>
 
@@ -131,20 +131,20 @@
     <div id="iap-overlay" class="overlay">
       <div class="modal-panel">
         <div class="modal-header">
-          <h2 class="modal-title">指挥官特权与补给</h2>
+          <h2 class="modal-title">酷鸡特权与球馆补给</h2>
           <p class="modal-sub">免广告特权卡支持永久一键跳过所有激励视频</p>
         </div>
         <div id="iap-list" class="card-stack"></div>
-        <button id="btn-close-iap" class="g-btn secondary" style="width:100%;">返回防线</button>
+        <button id="btn-close-iap" class="g-btn secondary" style="width:100%;">返回球场</button>
       </div>
     </div>
 
-    <!-- 战斗结算 / 核弹复活弹窗 -->
+    <!-- 战斗结算 / 复活弹窗 -->
     <div id="result-overlay" class="overlay">
       <div class="modal-panel" style="text-align:center;">
         <div class="modal-header">
-          <h2 class="modal-title" id="result-title">防线守卫成功</h2>
-          <p class="modal-sub" id="result-stats">击杀 0 · 总输出 0</p>
+          <h2 class="modal-title" id="result-title">球场防线守卫成功！</h2>
+          <p class="modal-sub" id="result-stats">击退 0 · 总输出 0</p>
         </div>
         <div style="display:inline-flex;gap:12px;margin-bottom:14px;" class="res-pill" id="result-reward">
           +220 金币 / +35 钻石
@@ -152,13 +152,13 @@
         <div style="display:flex;flex-direction:column;gap:10px;">
           <button id="btn-revive-nuke" class="g-btn ad" style="display:none;width:100%;">
             <span class="svg-ico" data-icon="ad"></span>
-            <span>核弹清屏复活（恢复75%耐久）</span>
+            <span>天降金球清屏复活（恢复75%耐久）</span>
           </button>
           <button id="btn-double-reward" class="g-btn ad" style="width:100%;">
             <span class="svg-ico" data-icon="ad"></span>
             <span>双倍领取本局奖励</span>
           </button>
-          <button id="btn-result-home" class="g-btn primary" style="width:100%;">领取并返回基地</button>
+          <button id="btn-result-home" class="g-btn primary" style="width:100%;">领取并返回球场</button>
         </div>
       </div>
     </div>
@@ -176,7 +176,6 @@
     </div>
   </div>
 
-  <script src="./libs/three.min.js"></script>
   <script src="./config/themes/military.js"></script>
   <script src="./config/themes/cyber-mecha.js"></script>
   <script src="./config/game-config.js"></script>
