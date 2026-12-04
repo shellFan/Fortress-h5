@@ -1,0 +1,11 @@
+{
+  "name": "iron-bastion",
+  "version": "0.1.0",
+  "description": "钢铁堡垒 - 竖屏3D战车背包拼装 + 肉鸽割草守城（微信/抖音小游戏商业化混变架构）",
+  "private": true,
+  "scripts": {
+    "dev": "node tools/server.js",
+    "sim": "node tools/run-sim.js",
+    "build": "node tools/build-miniapp.js"
+  }
+}
