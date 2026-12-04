@@ -25,7 +25,7 @@ function copyRecursive(src, dest) {
 fs.rmSync(path.join(ROOT, 'dist'), { recursive: true, force: true });
 fs.mkdirSync(DIST_H5, { recursive: true });
 
-for (const entry of ['index.html', 'libs', 'config', 'src', 'styles']) {
+for (const entry of ['index.html', 'assets', 'config', 'src', 'styles']) {
   copyRecursive(path.join(ROOT, entry), path.join(DIST_H5, entry));
 }
 
