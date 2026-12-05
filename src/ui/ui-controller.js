@@ -371,6 +371,15 @@
       this.el.metaAdFree.style.display = this.meta.data.adFree ? 'inline-block' : 'none';
       this.el.homeStageName.textContent = `第 ${stageDef.stage} 关 · ${stageDef.name}`;
       this.el.homeStageTip.textContent = `最高进度：第 ${this.meta.data.highestStage} 关 / 共 ${Config.STAGES.length} 关`;
+      // 大厅实景同步城墙与左右炮塔预览外观
+      if (this.sim.phase === 'HOME') {
+        const b = this.meta.getBonuses();
+        this.sim.wall = { tier: b.wallTier, reflectDmg: b.wallTier > 0 ? 70 : 0, shield: b.wallTier >= 3 ? 100 : 0 };
+        this.sim.sideTurrets = [
+          { side: -1, x: -4.1, z: 1.75, unlocked: b.turretTier >= 1, tier: b.turretTier, lv: b.turretLv, cd: 0, angle: Math.PI },
+          { side: 1, x: 4.1, z: 1.75, unlocked: b.turretTier >= 2, tier: b.turretTier, lv: b.turretLv, cd: 0, angle: Math.PI }
+        ];
+      }
     }
 
     renderBattleHUD() {

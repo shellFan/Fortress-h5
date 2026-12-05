@@ -14,6 +14,7 @@
       this.gunRecoil = 0;
       this.muzzleFlash = 0;
       this.gunAngle = Math.PI;
+      this.sideRecoil = { left: 0, right: 0 };
       this.particles = [];
       this.fxList = [];
 
@@ -99,6 +100,9 @@
           this.gunRecoil = 1.0;
           this.muzzleFlash = 0.065;
           if (SFX) SFX.playShoot();
+        } else if (ev.type === 'side_turret_fire') {
+          if (ev.payload.side < 0) this.sideRecoil.left = 1.0;
+          else this.sideRecoil.right = 1.0;
         } else if (ev.type === 'explosion') {
           this.fxList.push({
             kind: 'explosion',
@@ -1054,6 +1058,8 @@
 
       if (this.gunRecoil > 0) this.gunRecoil = Math.max(0, this.gunRecoil - dt * 6);
       if (this.muzzleFlash > 0) this.muzzleFlash = Math.max(0, this.muzzleFlash - dt);
+      if (this.sideRecoil.left > 0) this.sideRecoil.left = Math.max(0, this.sideRecoil.left - dt * 7);
+      if (this.sideRecoil.right > 0) this.sideRecoil.right = Math.max(0, this.sideRecoil.right - dt * 7);
 
       ctx.save();
       ctx.scale(this.dpr, this.dpr);
@@ -1221,11 +1227,90 @@
         ctx.globalAlpha = 1;
       }
 
-      // 9. 城墙防线发光护盾/电网 + 前景主角「酷鸡炮手」
+      // 9. 城墙防线发光护盾/电网 + 左右侧翼炮塔 + 前景主角「酷鸡炮手」
       this._drawWallDefense(ctx, sim, now);
+      this._drawSideTurrets(ctx, sim, now);
       this._drawHeroCoolChicken(ctx, now, sim.phase === 'HOME');
 
       ctx.restore();
+    }
+
+    // 绘制左右两侧重装副炮台（未解锁显示金属空底座；解锁后随等级进化为 蓝钢机炮 → 黄金重炮 → 紫金离子塔）
+    _drawSideTurrets(ctx, sim, time) {
+      const list = sim.sideTurrets || [
+        { side: -1, x: -4.1, z: 1.75, unlocked: false, tier: 0, angle: Math.PI },
+        { side: 1, x: 4.1, z: 1.75, unlocked: false, tier: 0, angle: Math.PI }
+      ];
+      for (const st of list) {
+        const pos = this.worldToScreen(st.x, st.z);
+        const rec = st.side < 0 ? this.sideRecoil.left : this.sideRecoil.right;
+        ctx.save();
+        ctx.translate(pos.x, pos.y + 8);
+
+        // 金属炮塔底座
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 24, 10, 0, 0, Math.PI * 2);
+        ctx.fillStyle = st.unlocked ? '#1e293b' : 'rgba(15, 23, 42, 0.55)';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = st.tier >= 4 ? '#e879f9' : st.tier >= 3 ? '#facc15' : st.unlocked ? '#38bdf8' : 'rgba(148,163,184,0.4)';
+        ctx.stroke();
+
+        if (!st.unlocked) {
+          ctx.fillStyle = 'rgba(148,163,184,0.65)';
+          ctx.font = '800 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('炮塔位', 0, 9);
+          ctx.restore();
+          continue;
+        }
+
+        // 旋转炮身
+        const aimRad = sim.phase === 'HOME' ? Math.sin(time * 1.8 + st.side) * 0.35 : (st.angle - Math.PI) * 0.85;
+        ctx.rotate(-aimRad);
+
+        const bodyColor = st.tier >= 4 ? '#9333ea' : st.tier >= 3 ? '#f59e0b' : '#3b82f6';
+        const trimColor = st.tier >= 4 ? '#fef08a' : st.tier >= 3 ? '#fef08a' : '#bae6fd';
+
+        // 双炮管
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = trimColor;
+        ctx.lineWidth = 1.6;
+        for (const bx of [-6, 6]) {
+          ctx.beginPath();
+          ctx.roundRect(bx - 3, -28 + rec * 5, 6, 22, 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // 装甲炮塔头
+        ctx.fillStyle = bodyColor;
+        ctx.strokeStyle = '#1c1008';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.roundRect(-14, -12 + rec * 3, 28, 22, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        // 核心发光宝石
+        ctx.fillStyle = trimColor;
+        ctx.beginPath();
+        ctx.arc(0, -1 + rec * 3, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 开火枪口焰
+        if (rec > 0.55) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = trimColor;
+          ctx.beginPath();
+          ctx.arc(0, -32, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
     }
   }
 

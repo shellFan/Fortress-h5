@@ -190,9 +190,11 @@
     });
   }
 
-  // 局外 5 项养成：新增「城墙防线进化」与「战车引擎改装」
+  // 局外 7 项养成：主炮 / 篮球特效进化 / 左右侧翼炮塔 / 城墙进化 / 战车改装 / 暴击 / 冷却
   const META_UPGRADES = [
     { id: 'atk', name: '黄金篮球加压', desc: '全技能与主炮伤害 +22% / 级', baseCost: 90, costGrowth: 1.24, maxLevel: 60 },
+    { id: 'ball', name: '篮球特效进化', desc: '永久升级攻击球特效！Lv.1烈焰/Lv.5蓝电穿甲/Lv.12黄金分裂/Lv.22紫金超新星', baseCost: 120, costGrowth: 1.28, maxLevel: 30 },
+    { id: 'turret', name: '左右侧翼炮塔', desc: '防线两侧自动炮塔！Lv.1左塔/Lv.5双塔齐射/Lv.12黄金重炮/Lv.22紫金离子塔', baseCost: 130, costGrowth: 1.26, maxLevel: 40 },
     { id: 'hp', name: '城墙防线进化', desc: '耐久 +28%/级，5/12/22/35级解锁电网/烈焰/护盾/圣殿墙！', baseCost: 80, costGrowth: 1.22, maxLevel: 60 },
     { id: 'car', name: '战车引擎改装', desc: '战车伤害 +30%/级，Lv.3开局送战车，Lv.8/16进化烈焰/紫金战车！', baseCost: 110, costGrowth: 1.25, maxLevel: 40 },
     { id: 'crit', name: '墨镜精准锁头', desc: '初始暴击率 +5% / 级', baseCost: 120, costGrowth: 1.38, maxLevel: 15 },

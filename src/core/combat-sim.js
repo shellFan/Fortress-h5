@@ -29,7 +29,7 @@
       const idx = Math.max(0, Math.min(Config.STAGES.length - 1, (stageNumber || 1) - 1));
       this.stageConfig = Config.STAGES[idx];
       this.metaBonuses = Object.assign(
-        { atkMult: 1, hpMult: 1, wallTier: 0, carLv: 0, carTier: 1, carDmgMult: 1, startWithCar: false, critBonus: 0, cdMult: 1 },
+        { atkMult: 1, hpMult: 1, wallTier: 0, ballLv: 0, ballTier: 0, turretLv: 0, turretTier: 0, carLv: 0, carTier: 1, carDmgMult: 1, startWithCar: false, critBonus: 0, cdMult: 1 },
         metaBonuses || {}
       );
 
@@ -83,7 +83,8 @@
         lightning: 0
       };
 
-      // 主枪属性（稍微提升初始弹速与手感，开局就能爽快清怪海）
+      // 主枪属性（继承局外「篮球特效进化」永久形态与特效属性！）
+      const bt = this.metaBonuses.ballTier || 0;
       this.gun = {
         baseDamage: 30,
         damageMult: this.metaBonuses.atkMult,
@@ -91,10 +92,10 @@
         fireRateMult: 1.0,
         multishot: 1,
         burst: 1,
-        pierce: 0,
-        splitCount: 0,
-        explosiveRadius: 0,
-        burnDps: 0,
+        pierce: bt >= 4 ? 2 : bt >= 2 ? 1 : 0,
+        splitCount: bt >= 3 ? 2 : 0,
+        explosiveRadius: bt >= 4 ? 1.5 : bt >= 1 ? 1.05 : 0,
+        burnDps: bt >= 1 ? 14 + (this.metaBonuses.ballLv || 0) * 2 : 0,
         critChance: 0.12 + this.metaBonuses.critBonus,
         critMult: 2.0,
         cooldown: 0,
@@ -102,6 +103,14 @@
         burstTimer: 0,
         aimAngle: Math.PI
       };
+
+      // 左右侧翼自动副炮塔（根据局外 turretTier 解锁左塔 / 双塔 / 黄金重炮 / 紫金离子塔）
+      const tt = this.metaBonuses.turretTier || 0;
+      const tLv = this.metaBonuses.turretLv || 0;
+      this.sideTurrets = [
+        { side: -1, x: -4.1, z: 1.75, unlocked: tt >= 1, tier: tt, lv: tLv, cd: 0.4, angle: Math.PI },
+        { side: 1, x: 4.1, z: 1.75, unlocked: tt >= 2, tier: tt, lv: tLv, cd: 0.7, angle: Math.PI }
+      ];
 
       // 技能强化系数
       this.skillMods = {
@@ -359,15 +368,16 @@
 
       const count = this.gun.multishot;
       const dmg = this.gun.baseDamage * this.gun.damageMult * (count > 1 ? 0.88 : 1.0);
-      // 根据当前词条组合动态决定主炮特效球视觉阶位！
+      // 根据当前词条组合 + 局外篮球特效阶位动态决定主炮特效球视觉形态！
       let ballStyle = 'normal';
+      const bt = this.metaBonuses.ballTier || 0;
       const hasFire = this.gun.explosiveRadius > 0;
       const hasPierce = this.gun.pierce > 0;
       const hasSplit = this.gun.splitCount > 0;
-      if (hasFire && (hasPierce || hasSplit)) ballStyle = 'supernova';
-      else if (hasSplit) ballStyle = 'gold_split';
-      else if (hasFire) ballStyle = 'magma';
-      else if (hasPierce) ballStyle = 'plasma';
+      if (bt >= 4 || (hasFire && (hasPierce || hasSplit))) ballStyle = 'supernova';
+      else if (bt >= 3 || hasSplit) ballStyle = 'gold_split';
+      else if (bt >= 2 || hasPierce) ballStyle = 'plasma';
+      else if (bt >= 1 || hasFire) ballStyle = 'magma';
 
       for (let i = 0; i < count; i++) {
         const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 0.11;
@@ -690,6 +700,60 @@
           this.gun.burstQueue = this.gun.burst - 1;
           this.gun.burstTimer = 0.08;
           this.gun.cooldown = 1 / (this.gun.fireRate * this.gun.fireRateMult);
+        }
+      }
+
+      // 2.5 左右侧翼自动副炮塔独立索敌开火（配合主角形成交叉火力）
+      if (this.sideTurrets && this.enemies.length > 0) {
+        for (const st of this.sideTurrets) {
+          if (!st.unlocked) continue;
+          st.cd -= dt;
+          if (st.cd <= 0) {
+            // 优先瞄准自己同侧最靠近防线的鸡仔
+            let best = null;
+            let bestScore = -999;
+            for (const e of this.enemies) {
+              if (e.hp <= 0) continue;
+              const sideBonus = e.x * st.side >= -1 ? 4 : 0;
+              const score = e.z + sideBonus;
+              if (score > bestScore) {
+                bestScore = score;
+                best = e;
+              }
+            }
+            if (best) {
+              const ang = Math.atan2(best.x - st.x, best.z - st.z);
+              st.angle = ang;
+              const shots = st.tier >= 3 ? 2 : 1;
+              const baseDmg = (22 + st.lv * 4.5) * this.metaBonuses.atkMult * (st.tier >= 4 ? 1.45 : st.tier >= 3 ? 1.2 : 1.0);
+              const bStyle = st.tier >= 4 ? 'supernova' : st.tier >= 3 ? 'gold_split' : 'plasma';
+              for (let s = 0; s < shots; s++) {
+                const spread = shots === 1 ? 0 : (s - 0.5) * 0.1;
+                const a = ang + spread;
+                this.projectiles.push({
+                  uid: this._seq++,
+                  kind: 'bullet',
+                  ballStyle: bStyle,
+                  x: st.x + Math.sin(a) * 0.5,
+                  z: st.z + Math.cos(a) * 0.5,
+                  vx: Math.sin(a) * 32,
+                  vz: Math.cos(a) * 32,
+                  damage: baseDmg,
+                  pierceLeft: st.tier >= 4 ? 2 : st.tier >= 3 ? 1 : 0,
+                  splitCount: 0,
+                  explosiveRadius: st.tier >= 4 ? 1.3 : 0,
+                  burnDps: 0,
+                  color: 0x38bdf8,
+                  hitIds: new Set(),
+                  life: 1.4
+                });
+              }
+              st.cd = st.tier >= 4 ? 0.34 : st.tier >= 3 ? 0.44 : 0.56;
+              this.pushEvent('side_turret_fire', { side: st.side, angle: ang });
+            } else {
+              st.cd = 0.15;
+            }
+          }
         }
       }
 
