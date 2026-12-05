@@ -714,6 +714,7 @@
       ctx.globalCompositeOperation = 'lighter';
       const trailColors = {
         normal: ['rgba(251, 146, 60, 0.72)', 'rgba(254, 240, 138, 0.35)'],
+        frost: ['rgba(56, 189, 248, 0.85)', 'rgba(224, 242, 254, 0.65)'],
         plasma: ['rgba(56, 189, 248, 0.85)', 'rgba(224, 242, 254, 0.45)'],
         magma: ['rgba(239, 68, 68, 0.85)', 'rgba(251, 146, 60, 0.45)'],
         gold_split: ['rgba(250, 204, 21, 0.88)', 'rgba(254, 240, 138, 0.48)'],
@@ -777,7 +778,11 @@
       ctx.rotate(runTime * 18 + proj.uid);
 
       const bGrad = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.1, 0, 0, r);
-      if (style === 'plasma') {
+      if (style === 'frost') {
+        bGrad.addColorStop(0, '#ffffff');
+        bGrad.addColorStop(0.5, '#7dd3fc');
+        bGrad.addColorStop(1, '#0284c7');
+      } else if (style === 'plasma') {
         bGrad.addColorStop(0, '#ffffff');
         bGrad.addColorStop(0.5, '#38bdf8');
         bGrad.addColorStop(1, '#1d4ed8');

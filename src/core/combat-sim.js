@@ -83,19 +83,23 @@
         lightning: 0
       };
 
-      // 主枪属性（继承局外「篮球特效进化」永久形态与特效属性！）
-      const bt = this.metaBonuses.ballTier || 0;
+      // 主枪属性（继承「战球工坊」当前装备的专属战球加成与特效！）
+      const ball = this.metaBonuses.ballSkin || (Config.BALL_SKINS && Config.BALL_SKINS[0]);
+      const bb = (ball && ball.bonuses) || {};
+      this.equippedBallStyle = (ball && ball.style) || 'normal';
       this.gun = {
         baseDamage: 30,
         damageMult: this.metaBonuses.atkMult,
         fireRate: 3.6,
-        fireRateMult: 1.0,
+        fireRateMult: 1.0 + (bb.rateMult || 0),
         multishot: 1,
         burst: 1,
-        pierce: bt >= 4 ? 2 : bt >= 2 ? 1 : 0,
-        splitCount: bt >= 3 ? 2 : 0,
-        explosiveRadius: bt >= 4 ? 1.5 : bt >= 1 ? 1.05 : 0,
-        burnDps: bt >= 1 ? 14 + (this.metaBonuses.ballLv || 0) * 2 : 0,
+        pierce: bb.pierce || 0,
+        splitCount: bb.split || 0,
+        explosiveRadius: bb.explode || 0,
+        burnDps: bb.burnDps || 0,
+        slow: bb.slow || 0,
+        freezeChance: bb.freezeChance || 0,
         critChance: 0.12 + this.metaBonuses.critBonus,
         critMult: 2.0,
         cooldown: 0,
@@ -368,16 +372,17 @@
 
       const count = this.gun.multishot;
       const dmg = this.gun.baseDamage * this.gun.damageMult * (count > 1 ? 0.88 : 1.0);
-      // 根据当前词条组合 + 局外篮球特效阶位动态决定主炮特效球视觉形态！
-      let ballStyle = 'normal';
-      const bt = this.metaBonuses.ballTier || 0;
-      const hasFire = this.gun.explosiveRadius > 0;
-      const hasPierce = this.gun.pierce > 0;
-      const hasSplit = this.gun.splitCount > 0;
-      if (bt >= 4 || (hasFire && (hasPierce || hasSplit))) ballStyle = 'supernova';
-      else if (bt >= 3 || hasSplit) ballStyle = 'gold_split';
-      else if (bt >= 2 || hasPierce) ballStyle = 'plasma';
-      else if (bt >= 1 || hasFire) ballStyle = 'magma';
+      // 优先展示「战球工坊」已装备的专属战球样式，若装备默认球则随局内词条动态进化！
+      let ballStyle = this.equippedBallStyle || 'normal';
+      if (ballStyle === 'normal') {
+        const hasFire = this.gun.explosiveRadius > 0;
+        const hasPierce = this.gun.pierce > 0;
+        const hasSplit = this.gun.splitCount > 0;
+        if (hasFire && (hasPierce || hasSplit)) ballStyle = 'supernova';
+        else if (hasSplit) ballStyle = 'gold_split';
+        else if (hasFire) ballStyle = 'magma';
+        else if (hasPierce) ballStyle = 'plasma';
+      }
 
       for (let i = 0; i < count; i++) {
         const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 0.11;
@@ -395,6 +400,8 @@
           splitCount: this.gun.splitCount,
           explosiveRadius: this.gun.explosiveRadius,
           burnDps: this.gun.burnDps,
+          slow: this.gun.slow || 0,
+          freezeChance: this.gun.freezeChance || 0,
           color: this.gun.explosiveRadius > 0 ? 0xf97316 : 0xfde047,
           hitIds: new Set(),
           life: 1.4
@@ -827,6 +834,13 @@
               if (p.burnDps > 0) {
                 e.burnTimer = 2.6;
                 e.burnDps = Math.max(e.burnDps, p.burnDps);
+              }
+              if (p.slow > 0) {
+                e.slowTimer = Math.max(e.slowTimer, 2.2);
+                e.slowFactor = Math.max(e.slowFactor, p.slow);
+              }
+              if (p.freezeChance > 0 && this.rng() < p.freezeChance) {
+                e.freezeTimer = Math.max(e.freezeTimer, e.isBoss ? 0.35 : 1.1);
               }
 
               // 命中破片分裂

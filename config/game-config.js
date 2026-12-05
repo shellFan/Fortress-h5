@@ -190,15 +190,78 @@
     });
   }
 
-  // 局外 7 项养成：主炮 / 篮球特效进化 / 左右侧翼炮塔 / 城墙进化 / 战车改装 / 暴击 / 冷却
+  // 独立「战球工坊」：5 款外观、加成、实战特效截然不同的攻击球（4 款金币/免费 + 1 款看广告解锁）
+  const BALL_SKINS = [
+    {
+      id: 'classic',
+      name: '经典街头橙球',
+      style: 'normal',
+      rarity: 'common',
+      unlockType: 'free',
+      cost: 0,
+      badge: '初始装备',
+      statLine: '均衡稳定 · 经典手感',
+      desc: '标准街头高弹篮球，射速与伤害均衡稳定。',
+      bonuses: { dmgMult: 0, rateMult: 0, critBonus: 0, pierce: 0, split: 0, explode: 0, burnDps: 0, slow: 0, freezeChance: 0 }
+    },
+    {
+      id: 'magma',
+      name: '烈焰熔岩火球',
+      style: 'magma',
+      rarity: 'purple',
+      unlockType: 'gold',
+      cost: 600,
+      badge: '火焰爆破',
+      statLine: '伤害 +20% · 范围爆炸灼烧',
+      desc: '命中立刻引发小型烈焰爆破，并持续灼烧周围鸡群。',
+      bonuses: { dmgMult: 0.20, rateMult: 0, critBonus: 0, pierce: 0, split: 0, explode: 1.35, burnDps: 22, slow: 0, freezeChance: 0 }
+    },
+    {
+      id: 'frost',
+      name: '极寒霜冻冰球',
+      style: 'frost',
+      rarity: 'blue',
+      unlockType: 'gold',
+      cost: 1200,
+      badge: '冰霜控场',
+      statLine: '攻速 +15% · 减速40% + 概率冰冻',
+      desc: '自带极寒尾迹，命中大幅减速敌人并有 14% 概率直接冻成冰雕！',
+      bonuses: { dmgMult: 0.12, rateMult: 0.15, critBonus: 0, pierce: 0, split: 0, explode: 0, burnDps: 0, slow: 0.42, freezeChance: 0.14 }
+    },
+    {
+      id: 'plasma',
+      name: '雷电穿甲离子球',
+      style: 'plasma',
+      rarity: 'purple',
+      unlockType: 'gold',
+      cost: 2200,
+      badge: '穿透收割',
+      statLine: '伤害 +35% · 开局穿透 +2',
+      desc: '包裹蓝电破风锥，天生贯穿 2 名敌人，专克密集鸡海！',
+      bonuses: { dmgMult: 0.35, rateMult: 0.08, critBonus: 0.05, pierce: 2, split: 0, explode: 0, burnDps: 0, slow: 0, freezeChance: 0 }
+    },
+    {
+      id: 'supernova',
+      name: '紫金超新星霸主球',
+      style: 'supernova',
+      rarity: 'gold',
+      unlockType: 'ad',
+      cost: 0,
+      badge: '广告限定 · 传说',
+      statLine: '伤害 +45% · 暴击+10% · 自带分裂+穿透',
+      desc: '看 1 次激励视频永久解锁！开局自带命中分裂 2 颗星光球与穿甲！',
+      bonuses: { dmgMult: 0.45, rateMult: 0.10, critBonus: 0.10, pierce: 1, split: 2, explode: 1.1, burnDps: 15, slow: 0, freezeChance: 0 }
+    }
+  ];
+
+  // 局外 6 大核心战力养成（2列×3行精装展示，各配专属图标）
   const META_UPGRADES = [
-    { id: 'atk', name: '黄金篮球加压', desc: '全技能与主炮伤害 +22% / 级', baseCost: 90, costGrowth: 1.24, maxLevel: 60 },
-    { id: 'ball', name: '篮球特效进化', desc: '永久升级攻击球特效！Lv.1烈焰/Lv.5蓝电穿甲/Lv.12黄金分裂/Lv.22紫金超新星', baseCost: 120, costGrowth: 1.28, maxLevel: 30 },
-    { id: 'turret', name: '左右侧翼炮塔', desc: '防线两侧自动炮塔！Lv.1左塔/Lv.5双塔齐射/Lv.12黄金重炮/Lv.22紫金离子塔', baseCost: 130, costGrowth: 1.26, maxLevel: 40 },
-    { id: 'hp', name: '城墙防线进化', desc: '耐久 +28%/级，5/12/22/35级解锁电网/烈焰/护盾/圣殿墙！', baseCost: 80, costGrowth: 1.22, maxLevel: 60 },
-    { id: 'car', name: '战车引擎改装', desc: '战车伤害 +30%/级，Lv.3开局送战车，Lv.8/16进化烈焰/紫金战车！', baseCost: 110, costGrowth: 1.25, maxLevel: 40 },
-    { id: 'crit', name: '墨镜精准锁头', desc: '初始暴击率 +5% / 级', baseCost: 120, costGrowth: 1.38, maxLevel: 15 },
-    { id: 'cd', name: '电音节拍加速', desc: '主动技能冷却缩减 -4% / 级', baseCost: 130, costGrowth: 1.42, maxLevel: 14 }
+    { id: 'atk', icon: 'gun', name: '黄金篮球加压', short: '伤害 +22%/级', desc: '全技能与主炮基础伤害大幅提升', baseCost: 90, costGrowth: 1.24, maxLevel: 60 },
+    { id: 'turret', icon: 'turret', name: '左右侧翼炮塔', short: 'Lv.1/5/12/22进化', desc: '防线两侧部署自动索敌双管炮台', baseCost: 130, costGrowth: 1.26, maxLevel: 40 },
+    { id: 'hp', icon: 'wall', name: '城墙防线进化', short: '耐久 +28%/级', desc: '5/12/22/35级解锁电网/烈焰/护盾/圣殿墙', baseCost: 80, costGrowth: 1.22, maxLevel: 60 },
+    { id: 'car', icon: 'car', name: '战车引擎改装', short: 'Lv.3开局送车', desc: '战车伤害 +30%/级，Lv.8/16进化烈焰/紫金车', baseCost: 110, costGrowth: 1.25, maxLevel: 40 },
+    { id: 'crit', icon: 'crit', name: '墨镜精准锁头', short: '暴击 +5%/级', desc: '提升全军暴击几率，黄字暴击满屏炸裂', baseCost: 120, costGrowth: 1.38, maxLevel: 15 },
+    { id: 'cd', icon: 'cd', name: '电音节拍加速', short: '冷却 -4%/级', desc: '大幅缩短温压弹/冰暴/战车/雷电冷却', baseCost: 130, costGrowth: 1.42, maxLevel: 14 }
   ];
 
   const MONETIZATION = {
@@ -206,7 +269,8 @@
       refresh_skill: { label: '免费刷新技能', rewardDesc: '重新抽取 3 张强化卡牌' },
       take_all_skill: { label: '我全都要', rewardDesc: '一次性获得全部 3 张强化卡牌' },
       revive_nuke: { label: '巨型金球清屏复活', rewardDesc: '天降巨型金篮球清空全场并恢复 75% 耐久' },
-      double_reward: { label: '双倍结算奖励', rewardDesc: '本局金币与钻石收益翻倍' }
+      double_reward: { label: '双倍结算奖励', rewardDesc: '本局金币与钻石收益翻倍' },
+      unlock_supernova_ball: { label: '解锁紫金超新星霸主球', rewardDesc: '永久获得传说级紫金超新星攻击特效球' }
     },
     iapPacks: [
       { id: 'ad_free_card', name: '终身免广告特权卡', priceCNY: 30, badge: '最热销', desc: '永久跳过全部激励视频，所有福利一键秒领 + 赠 300 钻石', rewards: { adFree: true, gems: 300, gold: 600 } },
@@ -215,5 +279,5 @@
     ]
   };
 
-  return { BASE_WALL_HP: 360, SKILLS, UPGRADE_CARDS, ENEMIES, STAGES, META_UPGRADES, MONETIZATION };
+  return { BASE_WALL_HP: 360, SKILLS, UPGRADE_CARDS, ENEMIES, STAGES, BALL_SKINS, META_UPGRADES, MONETIZATION };
 });

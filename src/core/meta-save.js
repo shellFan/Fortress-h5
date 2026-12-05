@@ -21,7 +21,9 @@
       adFree: false,
       starterBuff: false,
       purchasedPacks: {},
-      upgrades: { atk: 0, ball: 0, turret: 0, hp: 0, car: 0, crit: 0, cd: 0 },
+      unlockedBalls: ['classic'],
+      equippedBall: 'classic',
+      upgrades: { atk: 0, turret: 0, hp: 0, car: 0, crit: 0, cd: 0 },
       stats: { totalKills: 0, totalRuns: 0, adsWatched: 0 }
     };
   }
@@ -40,6 +42,10 @@
         this.data = Object.assign(createDefaultSave(), parsed);
         this.data.upgrades = Object.assign(createDefaultSave().upgrades, parsed.upgrades || {});
         this.data.stats = Object.assign(createDefaultSave().stats, parsed.stats || {});
+        if (!Array.isArray(this.data.unlockedBalls) || !this.data.unlockedBalls.includes('classic')) {
+          this.data.unlockedBalls = ['classic'];
+        }
+        if (!this.data.equippedBall) this.data.equippedBall = 'classic';
       } catch (_) {}
     }
 
@@ -70,33 +76,61 @@
       return { ok: true, level: lv + 1 };
     }
 
+    getEquippedBall() {
+      const id = this.data.equippedBall || 'classic';
+      return (Config.BALL_SKINS || []).find((b) => b.id === id) || Config.BALL_SKINS[0];
+    }
+
+    unlockBall(ballId, viaAd) {
+      const skin = (Config.BALL_SKINS || []).find((b) => b.id === ballId);
+      if (!skin) return { ok: false, reason: 'not_found' };
+      if (this.data.unlockedBalls.includes(ballId)) {
+        this.data.equippedBall = ballId;
+        this.save();
+        return { ok: true, equipped: true };
+      }
+      if (!viaAd && skin.unlockType === 'gold') {
+        if (this.data.gold < skin.cost) return { ok: false, reason: 'no_gold' };
+        this.data.gold -= skin.cost;
+      }
+      this.data.unlockedBalls.push(ballId);
+      this.data.equippedBall = ballId;
+      this.save();
+      return { ok: true, unlocked: true };
+    }
+
+    equipBall(ballId) {
+      if (!this.data.unlockedBalls.includes(ballId)) return false;
+      this.data.equippedBall = ballId;
+      this.save();
+      return true;
+    }
+
     getBonuses() {
       const u = this.data.upgrades;
       const hpLv = u.hp || 0;
       const carLv = u.car || 0;
-      const ballLv = u.ball || 0;
       const turretLv = u.turret || 0;
+      const ball = this.getEquippedBall();
+      const bb = ball ? ball.bonuses : {};
       // 城墙 5 阶进化：0钢铁 / 1电网 / 2烈焰 / 3护盾 / 4黄金圣殿
       const wallTier = hpLv >= 35 ? 4 : hpLv >= 22 ? 3 : hpLv >= 12 ? 2 : hpLv >= 5 ? 1 : 0;
       // 战车 3 阶进化：1黑金赛车 / 2烈焰重装车 / 3紫金超新星霸主
       const carTier = carLv >= 16 ? 3 : carLv >= 8 ? 2 : 1;
-      // 篮球特效 5 阶进化：0普通 / 1烈焰 / 2蓝电穿甲 / 3黄金分裂 / 4紫金超新星
-      const ballTier = ballLv >= 22 ? 4 : ballLv >= 12 ? 3 : ballLv >= 5 ? 2 : ballLv >= 1 ? 1 : 0;
       // 左右侧翼炮塔：0未解锁 / 1左塔 / 2双塔 / 3黄金双发重炮 / 4紫金离子双塔
       const turretTier = turretLv >= 22 ? 4 : turretLv >= 12 ? 3 : turretLv >= 5 ? 2 : turretLv >= 1 ? 1 : 0;
       return {
-        atkMult: 1 + (u.atk || 0) * 0.22 + ballLv * 0.12 + (this.data.starterBuff ? 0.25 : 0),
+        atkMult: 1 + (u.atk || 0) * 0.22 + (bb.dmgMult || 0) + (this.data.starterBuff ? 0.25 : 0),
         hpMult: 1 + hpLv * 0.28,
         wallTier,
-        ballLv,
-        ballTier,
+        ballSkin: ball,
         turretLv,
         turretTier,
         carLv,
         carTier,
         carDmgMult: 1 + carLv * 0.30,
         startWithCar: carLv >= 3,
-        critBonus: (u.crit || 0) * 0.05,
+        critBonus: (u.crit || 0) * 0.05 + (bb.critBonus || 0),
         cdMult: Math.max(0.42, 1 - (u.cd || 0) * 0.04)
       };
     }

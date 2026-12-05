@@ -51,10 +51,14 @@
         btnStageNext: $('btn-stage-next'),
         btnPlay: $('btn-play'),
         btnOpenTech: $('btn-open-tech'),
+        btnOpenBalls: $('btn-open-balls'),
         btnOpenIap: $('btn-open-iap'),
         btnSwitchTheme: $('btn-switch-theme'),
         themeBtnLabel: $('theme-btn-label'),
         btnMute: $('btn-mute'),
+        tabUpgrades: $('tab-upgrades'),
+        tabBalls: $('tab-balls'),
+        ballList: $('ball-list'),
         battleHud: $('battle-hud'),
         hudWave: $('hud-wave'),
         hudKills: $('hud-kills'),
@@ -259,9 +263,19 @@
       };
 
       this.el.btnOpenTech.onclick = () => {
-        this.renderTechModal();
-        this.el.techOverlay.classList.add('show');
+        this.openArmoryTab('upgrades');
       };
+      if (this.el.btnOpenBalls) {
+        this.el.btnOpenBalls.onclick = () => {
+          this.openArmoryTab('balls');
+        };
+      }
+      if (this.el.tabUpgrades) {
+        this.el.tabUpgrades.onclick = () => this.openArmoryTab('upgrades');
+      }
+      if (this.el.tabBalls) {
+        this.el.tabBalls.onclick = () => this.openArmoryTab('balls');
+      }
       this.el.btnCloseTech.onclick = () => {
         this.el.techOverlay.classList.remove('show');
         this.renderHome();
@@ -494,38 +508,121 @@
       });
     }
 
+    openArmoryTab(tab) {
+      this._armoryTab = tab || 'upgrades';
+      const isUp = this._armoryTab === 'upgrades';
+      if (this.el.tabUpgrades) this.el.tabUpgrades.classList.toggle('active', isUp);
+      if (this.el.tabBalls) this.el.tabBalls.classList.toggle('active', !isUp);
+      this.el.techList.style.display = isUp ? 'grid' : 'none';
+      if (this.el.ballList) this.el.ballList.style.display = isUp ? 'flex' : 'none';
+      if (isUp) this.renderTechModal();
+      else this.renderBallWorkshop();
+      this.el.techOverlay.classList.add('show');
+    }
+
     renderTechModal() {
       const Config = root.IronBastion.Config;
       const Icons = root.IronBastion.Icons;
-      this.el.techGoldLabel.textContent = `当前持有金币：${this.meta.data.gold}`;
+      this.el.techGoldLabel.textContent = `${this.meta.data.gold}`;
       this.el.techList.innerHTML = '';
 
       for (const up of Config.META_UPGRADES) {
         const lv = this.meta.data.upgrades[up.id] || 0;
         const cost = this.meta.getUpgradeCost(up.id);
+        const pct = Math.min(100, (lv / up.maxLevel) * 100);
         const card = document.createElement('div');
-        card.className = 'skill-card';
+        card.className = 'up-card';
         card.innerHTML = `
-          <div class="skill-card-icon"><span class="svg-ico">${Icons.tech}</span></div>
-          <div class="skill-card-body">
-            <div class="skill-card-top">
-              <span class="skill-card-name">${up.name}</span>
-              <span class="rarity-pill">Lv.${lv}/${up.maxLevel}</span>
+          <div class="up-card-head">
+            <div class="up-icon-box"><span class="svg-ico">${Icons[up.icon] || Icons.tech}</span></div>
+            <div style="min-width:0;flex:1;">
+              <div class="up-name">${up.name}</div>
+              <div class="up-lv">Lv.${lv} / ${up.maxLevel}</div>
             </div>
-            <div class="skill-card-desc">${up.desc}</div>
           </div>
-          <button class="g-btn primary" style="height:36px;padding:0 12px;">${lv >= up.maxLevel ? '满级' : cost + ' 金'}</button>
+          <div class="up-prog"><div class="up-prog-fill" style="width:${pct}%"></div></div>
+          <div class="up-desc">${up.desc}</div>
+          <button class="up-buy-btn">${lv >= up.maxLevel ? '已满级' : cost + ' 金币升级'}</button>
         `;
         card.querySelector('button').onclick = () => {
           const res = this.meta.buyUpgrade(up.id);
           if (res.ok) {
             this.toast(`升级成功：${up.name} Lv.${res.level}`);
             this.renderTechModal();
+            this.renderHome();
           } else {
             this.toast(res.reason === 'max_level' ? '已达满级' : '金币不足，通关可获大量金币');
           }
         };
         this.el.techList.appendChild(card);
+      }
+    }
+
+    renderBallWorkshop() {
+      const Config = root.IronBastion.Config;
+      const Bridge = root.IronBastion.Bridge;
+      const Icons = root.IronBastion.Icons;
+      this.el.techGoldLabel.textContent = `${this.meta.data.gold}`;
+      const list = this.el.ballList;
+      if (!list) return;
+      list.innerHTML = '';
+
+      for (const skin of Config.BALL_SKINS) {
+        const unlocked = this.meta.data.unlockedBalls.includes(skin.id);
+        const equipped = this.meta.data.equippedBall === skin.id;
+        const card = document.createElement('div');
+        card.className = `ball-card rarity-${skin.rarity}${equipped ? ' equipped' : ''}`;
+
+        let btnHtml = '';
+        if (equipped) {
+          btnHtml = `<button class="g-btn secondary" style="height:36px;padding:0 12px;opacity:0.75;">已装备</button>`;
+        } else if (unlocked) {
+          btnHtml = `<button class="g-btn primary" style="height:36px;padding:0 12px;">装备</button>`;
+        } else if (skin.unlockType === 'ad') {
+          btnHtml = `<button class="g-btn ad" style="height:36px;padding:0 10px;"><span class="svg-ico" style="width:15px;height:15px;">${Icons.ad}</span><span>看广告解锁</span></button>`;
+        } else {
+          btnHtml = `<button class="g-btn primary" style="height:36px;padding:0 12px;">${skin.cost} 金</button>`;
+        }
+
+        card.innerHTML = `
+          <div class="ball-orb style-${skin.style}"></div>
+          <div class="ball-info">
+            <div class="ball-title-row">
+              <span class="ball-name">${skin.name}</span>
+              <span class="ball-badge">${skin.badge}</span>
+            </div>
+            <div class="ball-stat">${skin.statLine}</div>
+            <div class="ball-desc">${skin.desc}</div>
+          </div>
+          ${btnHtml}
+        `;
+
+        card.querySelector('button').onclick = () => {
+          if (equipped) return;
+          if (unlocked) {
+            this.meta.equipBall(skin.id);
+            this.toast(`已装备战球：【${skin.name}】`);
+            this.renderBallWorkshop();
+            return;
+          }
+          if (skin.unlockType === 'ad') {
+            Bridge.showRewardedAd('unlock_supernova_ball', this.meta.data.adFree, () => {
+              this.meta.unlockBall(skin.id, true);
+              this.toast(`恭喜永久解锁并装备：【${skin.name}】！`);
+              this.renderBallWorkshop();
+            });
+          } else {
+            const res = this.meta.unlockBall(skin.id, false);
+            if (res.ok) {
+              this.toast(`已购买并装备：【${skin.name}】！`);
+              this.renderBallWorkshop();
+              this.renderHome();
+            } else {
+              this.toast(`金币不足，需要 ${skin.cost} 金币`);
+            }
+          }
+        };
+        list.appendChild(card);
       }
     }
 
