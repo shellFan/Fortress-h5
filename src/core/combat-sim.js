@@ -89,7 +89,6 @@
       // 主枪属性（继承「战球工坊」当前装备的专属战球加成 + 狂暴弹幕光环射速加成！）
       const ball = this.metaBonuses.ballSkin || (Config.BALL_SKINS && Config.BALL_SKINS[0]);
       const bb = (ball && ball.bonuses) || {};
-      const sw = this.metaBonuses.skillWorkshop || {};
       const frenzyLv = sw.passive_frenzy || 0;
       const frenzyBonus = frenzyLv > 0 ? 0.10 + (frenzyLv - 1) * 0.025 : 0;
       this.greedMult = (sw.passive_greed || 0) > 0 ? 1.20 + ((sw.passive_greed || 0) - 1) * 0.06 : 1.0;
