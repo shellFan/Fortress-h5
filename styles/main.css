@@ -1215,16 +1215,39 @@ body {
   min-width: 0;
 }
 
+.ball-orb-svg {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 10px rgba(249, 115, 22, 0.45));
+}
+
+.ball-orb-svg.style-magma { filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.72)); }
+.ball-orb-svg.style-frost { filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.75)); }
+.ball-orb-svg.style-plasma { filter: drop-shadow(0 0 12px rgba(59, 130, 246, 0.8)); }
+.ball-orb-svg.style-supernova { filter: drop-shadow(0 0 14px rgba(232, 121, 249, 0.85)); }
+
+.ball-orb-svg svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .ball-title-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
 .ball-name {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 900;
   color: #fff;
+  white-space: nowrap;
 }
 
 .ball-badge {

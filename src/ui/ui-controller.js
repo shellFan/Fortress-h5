@@ -584,8 +584,9 @@
           btnHtml = `<button class="g-btn primary" style="height:36px;padding:0 12px;">${skin.cost} 金</button>`;
         }
 
+        const ballIcon = Icons['ball_' + skin.style] || Icons.ball_normal;
         card.innerHTML = `
-          <div class="ball-orb style-${skin.style}"></div>
+          <div class="ball-orb-svg style-${skin.style}">${ballIcon}</div>
           <div class="ball-info">
             <div class="ball-title-row">
               <span class="ball-name">${skin.name}</span>

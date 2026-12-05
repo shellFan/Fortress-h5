@@ -813,18 +813,75 @@
       ctx.strokeStyle = style === 'supernova' ? '#fef08a' : '#2b1810';
       ctx.stroke();
 
-      // 篮球纹路
-      ctx.beginPath();
-      ctx.moveTo(-r, 0);
-      ctx.lineTo(r, 0);
-      ctx.moveTo(0, -r);
-      ctx.lineTo(0, r);
-      ctx.strokeStyle = style === 'plasma' ? '#e0f2fe' : style === 'supernova' ? '#faf5ff' : '#431407';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      // 5 款球专属花纹（战场实弹同步精致花纹！）
+      if (style === 'frost') {
+        // 六角冰晶雪花纹
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        for (let k = 0; k < 3; k++) {
+          const a = (k * Math.PI) / 3;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * -r * 0.85, Math.sin(a) * -r * 0.85);
+          ctx.lineTo(Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85);
+          ctx.stroke();
+        }
+      } else if (style === 'magma' || style === 'thermo') {
+        // 发光熔岩裂纹
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.7, -r * 0.3);
+        ctx.lineTo(-r * 0.1, r * 0.1);
+        ctx.lineTo(r * 0.25, -r * 0.5);
+        ctx.moveTo(-r * 0.1, r * 0.1);
+        ctx.lineTo(r * 0.65, r * 0.45);
+        ctx.stroke();
+      } else if (style === 'plasma') {
+        // 高亮锯齿闪电纹
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(r * 0.2, -r * 0.75);
+        ctx.lineTo(-r * 0.35, r * 0.05);
+        ctx.lineTo(r * 0.2, r * 0.05);
+        ctx.lineTo(-r * 0.25, r * 0.75);
+        ctx.stroke();
+      } else if (style === 'supernova') {
+        // 紫金星辰十字星芒 + 璀璨土星光环
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.78);
+        ctx.lineTo(r * 0.22, -r * 0.22);
+        ctx.lineTo(r * 0.78, 0);
+        ctx.lineTo(r * 0.22, r * 0.22);
+        ctx.lineTo(0, r * 0.78);
+        ctx.lineTo(-r * 0.22, r * 0.22);
+        ctx.lineTo(-r * 0.78, 0);
+        ctx.lineTo(-r * 0.22, -r * 0.22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.9)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.55, r * 0.52, 0.45, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        // 经典双弧篮球缝线
+        ctx.strokeStyle = '#431407';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-r, 0);
+        ctx.lineTo(r, 0);
+        ctx.moveTo(0, -r);
+        ctx.lineTo(0, r);
+        ctx.arc(-r * 0.75, 0, r * 0.75, -0.7, 0.7);
+        ctx.moveTo(r * 0.55, -r * 0.55);
+        ctx.arc(r * 0.75, 0, r * 0.75, Math.PI - 0.7, Math.PI + 0.7);
+        ctx.stroke();
+      }
 
-      // 炫金分裂/超新星环绕星环
-      if (style === 'gold_split' || style === 'supernova') {
+      // 炫金分裂环绕星环
+      if (style === 'gold_split') {
         ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
