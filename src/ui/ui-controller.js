@@ -514,7 +514,7 @@
       if (this.el.tabUpgrades) this.el.tabUpgrades.classList.toggle('active', isUp);
       if (this.el.tabBalls) this.el.tabBalls.classList.toggle('active', !isUp);
       this.el.techList.style.display = isUp ? 'grid' : 'none';
-      if (this.el.ballList) this.el.ballList.style.display = isUp ? 'flex' : 'none';
+      if (this.el.ballList) this.el.ballList.style.display = isUp ? 'none' : 'flex';
       if (isUp) this.renderTechModal();
       else this.renderBallWorkshop();
       this.el.techOverlay.classList.add('show');
