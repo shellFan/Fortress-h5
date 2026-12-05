@@ -709,8 +709,8 @@
         if (this.comboTimer <= 0) this.combo = 0;
       }
 
-      // 1. 成排满屏刷怪（同屏最多 85 只，保证满屏鸡海爽感与 60fps 流畅度）
-      if (this.spawnQueue.length > 0 && this.enemies.length < 85) {
+      // 1. 成排满屏刷怪（同屏最多 110 只，鸡/羊/鼠海铺满球场爽快收割！）
+      if (this.spawnQueue.length > 0 && this.enemies.length < 110) {
         this.spawnTimer -= dt;
         if (this.spawnTimer <= 0) {
           const item = this.spawnQueue.shift();

@@ -467,7 +467,122 @@
       ctx.rotate(waddle);
 
       const sprite = this.sprites[e.spriteKey || e.typeId] || this.sprites.zombie;
-      if (sprite) {
+      if (e.typeId === 'sheep') {
+        // 厚涂卡通「暴走肥羊」：蓬松云朵白羊毛 + 金棕卷角 + 呆萌粉鼻
+        const r = baseSize * 0.46;
+        ctx.save();
+        if (e.hitFlash > 0) ctx.filter = 'brightness(2.2)';
+        else if (e.freezeTimer > 0) ctx.filter = 'hue-rotate(155deg) saturate(1.8)';
+
+        // 蓬松羊毛云团身体
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#2b1810';
+        ctx.lineWidth = Math.max(2, 2.8 * p.scale);
+        const puffs = [
+          [0, 0, r * 0.85], [-r * 0.55, -r * 0.2, r * 0.52], [r * 0.55, -r * 0.2, r * 0.52],
+          [-r * 0.45, r * 0.35, r * 0.48], [r * 0.45, r * 0.35, r * 0.48], [0, -r * 0.52, r * 0.52]
+        ];
+        for (const [px, py, pr] of puffs) {
+          ctx.beginPath();
+          ctx.arc(px, py, pr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        // 金棕卷角
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = Math.max(2.5, 4 * p.scale);
+        ctx.beginPath();
+        ctx.arc(-r * 0.58, -r * 0.52, r * 0.26, 0.3, Math.PI * 1.45);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(r * 0.58, -r * 0.52, r * 0.26, -Math.PI * 0.45, Math.PI * 0.7);
+        ctx.stroke();
+        // 呆萌小黑脸 + 粉鼻 + 白大眼
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.08, r * 0.52, r * 0.44, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-r * 0.2, -r * 0.02, r * 0.14, 0, Math.PI * 2);
+        ctx.arc(r * 0.2, -r * 0.02, r * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-r * 0.2, -r * 0.01, r * 0.07, 0, Math.PI * 2);
+        ctx.arc(r * 0.2, -r * 0.01, r * 0.07, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fda4af';
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.22, r * 0.14, r * 0.09, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (e.typeId === 'rat') {
+        // 厚涂卡通「贼溜大老鼠」：圆灰鼠身 + 粉红大圆耳 + 尖鼻胡须 + 甩动长尾巴
+        const r = baseSize * 0.44;
+        ctx.save();
+        if (e.hitFlash > 0) ctx.filter = 'brightness(2.2)';
+        else if (e.freezeTimer > 0) ctx.filter = 'hue-rotate(155deg) saturate(1.8)';
+
+        // 甩动粉色长尾
+        const tailWag = Math.sin(runTime * 20 + e.uid) * r * 0.35;
+        ctx.strokeStyle = '#f472b6';
+        ctx.lineWidth = Math.max(2, 3.2 * p.scale);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.55);
+        ctx.quadraticCurveTo(tailWag, -r * 1.15, -tailWag * 0.8, -r * 1.45);
+        ctx.stroke();
+
+        // 两大粉红圆耳
+        for (const sx of [-1, 1]) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(sx * r * 0.62, -r * 0.42, r * 0.38, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#f9a8d4';
+          ctx.beginPath();
+          ctx.arc(sx * r * 0.62, -r * 0.42, r * 0.21, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // 灰褐流线鼠头与躯干
+        const ratGrad = ctx.createRadialGradient(-r * 0.2, -r * 0.1, r * 0.1, 0, 0, r);
+        ratGrad.addColorStop(0, '#cbd5e1');
+        ratGrad.addColorStop(1, '#475569');
+        ctx.fillStyle = ratGrad;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.72, r * 0.82, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 贼亮小红眼 + 尖粉鼻 + 两侧胡须
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(-r * 0.24, r * 0.05, r * 0.13, 0, Math.PI * 2);
+        ctx.arc(r * 0.24, r * 0.05, r * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(0, r * 0.42, r * 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.32, r * 0.34); ctx.lineTo(-r * 0.92, r * 0.24);
+        ctx.moveTo(-r * 0.32, r * 0.44); ctx.lineTo(-r * 0.92, r * 0.48);
+        ctx.moveTo(r * 0.32, r * 0.34); ctx.lineTo(r * 0.92, r * 0.24);
+        ctx.moveTo(r * 0.32, r * 0.44); ctx.lineTo(r * 0.92, r * 0.48);
+        ctx.stroke();
+        ctx.restore();
+      } else if (sprite) {
         const aspect = sprite.width / sprite.height;
         const dh = baseSize;
         const dw = dh * aspect;

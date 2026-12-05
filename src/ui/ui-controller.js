@@ -105,6 +105,8 @@
         resultTitle: $('result-title'),
         resultStats: $('result-stats'),
         resultReward: $('result-reward'),
+        btnDefeatBoost: $('btn-defeat-boost'),
+        defeatBoostText: $('defeat-boost-text'),
         btnReviveNuke: $('btn-revive-nuke'),
         btnDoubleReward: $('btn-double-reward'),
         btnResultHome: $('btn-result-home'),
@@ -345,6 +347,49 @@
         this.applyTheme(theme);
         this.toast(`已切换至：${theme.shortName}`);
       };
+
+      // 战败一键无痛广告反杀：看1次广告直接永久领紫金超新星球或聚光镭射炮，并立刻重开本关反杀！
+      this._commitPendingSummary = () => {
+        if (this.pendingSummary) {
+          this.meta.recordRunResult(
+            this.pendingSummary.stage,
+            this.pendingSummary.victory,
+            this.pendingSummary.rewardGold,
+            this.pendingSummary.rewardGems,
+            this.pendingSummary.kills
+          );
+          this.pendingSummary = null;
+        }
+      };
+
+      if (this.el.btnDefeatBoost) {
+        this.el.btnDefeatBoost.onclick = () => {
+          const mode = this._defeatBoostMode;
+          if (mode === 'ball') {
+            Bridge.showRewardedAd('unlock_supernova_ball', this.meta.data.adFree, () => {
+              this.meta.unlockBall('supernova', true);
+              this._commitPendingSummary();
+              this.toast('已永久装备【紫金超新星霸主球】！火力暴涨立即反杀！');
+              this.el.btnPlay.onclick();
+            });
+          } else if (mode === 'laser') {
+            Bridge.showRewardedAd('unlock_laser_skill', this.meta.data.adFree, () => {
+              this.meta.unlockOrUpgradeSkill('laser', true);
+              this._commitPendingSummary();
+              this.toast('已永久解锁【聚光镭射炮】！立即重开反杀！');
+              this.el.btnPlay.onclick();
+            });
+          } else if (mode === 'upgrade') {
+            this._commitPendingSummary();
+            this.sim.phase = 'HOME';
+            this.el.resultOverlay.classList.remove('show');
+            this.el.battleHud.classList.remove('show');
+            this.el.homeLayer.classList.remove('hidden');
+            this.renderHome();
+            this.openArmoryTab('upgrades');
+          }
+        };
+      }
 
       this.el.btnReviveNuke.onclick = () => {
         Bridge.showRewardedAd('revive_nuke', this.meta.data.adFree, () => {
@@ -926,11 +971,32 @@
     }
 
     renderResultModal(summary) {
-      this.el.resultTitle.textContent = summary.victory ? '防线守卫成功' : '防线已被尸潮突破';
-      this.el.resultStats.textContent = `第 ${summary.stage} 关 · 击杀 ${summary.kills} · 达到 LV.${summary.level} · 输出 ${summary.totalDamage}`;
+      this.el.resultTitle.textContent = summary.victory ? '防线守卫成功' : '防线已被兽潮突破';
+      this.el.resultStats.textContent = `第 ${summary.stage} 关 · 击退 ${summary.kills} · 达到 LV.${summary.level} · 输出 ${summary.totalDamage}`;
       this.el.resultReward.textContent = `+${summary.rewardGold} 金币 / +${summary.rewardGems} 钻石`;
       this.el.btnReviveNuke.style.display = !summary.victory && !this.sim.reviveUsed ? 'inline-flex' : 'none';
       this.el.btnDoubleReward.style.display = 'inline-flex';
+
+      this._defeatBoostMode = null;
+      if (!summary.victory && this.el.btnDefeatBoost) {
+        const hasSuperBall = this.meta.data.unlockedBalls.includes('supernova');
+        const hasLaser = ((this.meta.data.skillWorkshop && this.meta.data.skillWorkshop.laser) || 0) > 0;
+        if (!hasSuperBall) {
+          this._defeatBoostMode = 'ball';
+          this.el.defeatBoostText.textContent = '看1次广告秒领【紫金超新星球】立即反杀';
+          this.el.btnDefeatBoost.style.display = 'inline-flex';
+        } else if (!hasLaser) {
+          this._defeatBoostMode = 'laser';
+          this.el.defeatBoostText.textContent = '看1次广告秒领【聚光镭射炮】立即反杀';
+          this.el.btnDefeatBoost.style.display = 'inline-flex';
+        } else {
+          this._defeatBoostMode = 'upgrade';
+          this.el.defeatBoostText.textContent = '火力稍弱 · 一键前往军械库升级武器';
+          this.el.btnDefeatBoost.style.display = 'inline-flex';
+        }
+      } else if (this.el.btnDefeatBoost) {
+        this.el.btnDefeatBoost.style.display = 'none';
+      }
     }
   }
 

@@ -42,13 +42,15 @@
 
   // 魔性鸡仔家族 + 4 种特色小 Boss + 每 4 关与第 50 关超级大 Boss
   const ENEMIES = {
-    zombie: { id: 'zombie', spriteKey: 'zombie', name: '练习鸡', hp: 82, speed: 1.9, damage: 7, xp: 8, radius: 0.52, color: '#facc15', scale: 0.96 },
-    baller: { id: 'baller', spriteKey: 'runner', name: '打篮球的鸡', hp: 96, speed: 2.35, damage: 8, xp: 9, radius: 0.54, color: '#fb923c', scale: 1.0 },
-    singer: { id: 'singer', spriteKey: 'hazmat', name: '唱的鸡', hp: 92, speed: 1.85, damage: 10, xp: 9, radius: 0.54, color: '#a3e635', scale: 0.98 },
-    dancer: { id: 'dancer', spriteKey: 'runner', name: '跳的鸡', hp: 70, speed: 2.85, damage: 7, xp: 9, radius: 0.48, color: '#f472b6', scale: 0.92, zigzag: true },
-    parted: { id: 'parted', spriteKey: 'zombie', name: '中分头的鸡', hp: 108, speed: 2.1, damage: 9, xp: 10, radius: 0.54, color: '#e2e8f0', scale: 1.02 },
-    suspender: { id: 'suspender', spriteKey: 'brute', name: '背带裤的鸡', hp: 205, speed: 1.45, damage: 14, xp: 15, radius: 0.7, color: '#60a5fa', scale: 1.22 },
-    brute: { id: 'brute', spriteKey: 'brute', name: '篮板重甲鸡', hp: 245, speed: 1.3, damage: 15, xp: 16, radius: 0.74, color: '#60a5fa', scale: 1.26 },
+    zombie: { id: 'zombie', spriteKey: 'zombie', name: '练习鸡', hp: 82, speed: 1.9, damage: 7, xp: 7, radius: 0.52, color: '#facc15', scale: 0.96 },
+    baller: { id: 'baller', spriteKey: 'runner', name: '打篮球的鸡', hp: 96, speed: 2.35, damage: 8, xp: 8, radius: 0.54, color: '#fb923c', scale: 1.0 },
+    singer: { id: 'singer', spriteKey: 'hazmat', name: '唱的鸡', hp: 92, speed: 1.85, damage: 10, xp: 8, radius: 0.54, color: '#a3e635', scale: 0.98 },
+    dancer: { id: 'dancer', spriteKey: 'runner', name: '跳的鸡', hp: 70, speed: 2.85, damage: 7, xp: 8, radius: 0.48, color: '#f472b6', scale: 0.92, zigzag: true },
+    parted: { id: 'parted', spriteKey: 'zombie', name: '中分头的鸡', hp: 108, speed: 2.1, damage: 9, xp: 9, radius: 0.54, color: '#e2e8f0', scale: 1.02 },
+    sheep: { id: 'sheep', spriteKey: 'sheep', name: '暴走肥羊', hp: 185, speed: 1.65, damage: 12, xp: 12, radius: 0.68, color: '#f8fafc', scale: 1.18 },
+    rat: { id: 'rat', spriteKey: 'rat', name: '贼溜大老鼠', hp: 58, speed: 3.35, damage: 6, xp: 6, radius: 0.44, color: '#94a3b8', scale: 0.86 },
+    suspender: { id: 'suspender', spriteKey: 'brute', name: '背带裤的鸡', hp: 205, speed: 1.45, damage: 14, xp: 14, radius: 0.7, color: '#60a5fa', scale: 1.22 },
+    brute: { id: 'brute', spriteKey: 'brute', name: '篮板重甲鸡', hp: 245, speed: 1.3, damage: 15, xp: 15, radius: 0.74, color: '#60a5fa', scale: 1.26 },
 
     mini_baller: {
       id: 'mini_baller',
@@ -157,21 +159,22 @@
     const isMega = stage % 4 === 0 || stage === 50;
     const bossType = isMega ? 'boss' : MINI_BOSS_CYCLE[i % MINI_BOSS_CYCLE.length];
 
-    // 50 关平滑递进血量曲线（第 1 关必爽，第 3 关软卡点，50 关配合满级养成+战车/城墙爽刷）
+    // 第 1~2 关新手必爽；第 3 关轻度挑战；第 4 关（首个大 Boss 关）设精准商业化卡点（不看广告/不升级打不过，领广告神器/升级后爽过！）
     const hpScale =
       stage === 1 ? 0.72 :
-      stage === 2 ? 1.08 :
-      stage === 3 ? 1.80 :
-      Number((1.80 * Math.pow(1.095, stage - 3)).toFixed(2));
+      stage === 2 ? 1.05 :
+      stage === 3 ? 1.45 :
+      stage === 4 ? 2.85 :
+      Number((2.85 * Math.pow(1.082, stage - 4)).toFixed(2));
 
-    // 满屏怪海配置：每波 44 ~ 115 只，一次成排刷 2~4 只（batchSize）
-    const baseCount = Math.min(90, 44 + Math.floor(i * 1.1));
-    const batch = i < 4 ? 2 : i < 18 ? 3 : 4;
-    const baseInterval = Math.max(0.22, 0.44 - i * 0.005);
+    // 满屏动物怪海再加量：每波 56 ~ 140 只，一次成排刷 3~6 只！
+    const baseCount = Math.min(115, 56 + Math.floor(i * 1.3));
+    const batch = i < 3 ? 3 : i < 16 ? 4 : 5;
+    const baseInterval = Math.max(0.18, 0.38 - i * 0.004);
 
-    const mix1 = stage === 1 ? ['zombie', 'baller', 'parted'] : ['baller', 'singer', 'dancer', 'parted'];
-    const mix2 = ['baller', 'singer', 'dancer', 'parted', 'suspender'];
-    const mix3 = ['baller', 'singer', 'dancer', 'parted', 'suspender', 'brute'];
+    const mix1 = stage === 1 ? ['zombie', 'rat', 'baller', 'sheep', 'parted'] : ['baller', 'rat', 'sheep', 'singer', 'dancer', 'parted'];
+    const mix2 = ['baller', 'rat', 'sheep', 'singer', 'dancer', 'parted', 'suspender'];
+    const mix3 = ['rat', 'sheep', 'baller', 'singer', 'dancer', 'parted', 'suspender', 'brute'];
 
     STAGES.push({
       stage,
