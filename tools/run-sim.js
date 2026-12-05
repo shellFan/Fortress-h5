@@ -2,6 +2,7 @@ const CombatSim = require('../src/core/combat-sim.js');
 
 function runOneGame(stage, seed, options) {
   const sim = new CombatSim({ seed });
+  sim.autoCastActive = true;
   sim.resetRun(stage, options.metaBonuses || {});
   let guard = 0;
 

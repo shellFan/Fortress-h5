@@ -20,6 +20,7 @@
       this.rng = createRng(options.seed);
       this.phase = 'HOME'; // HOME | BATTLE | LEVEL_UP | VICTORY | DEFEAT
       this.speedMult = 1;
+      this.autoCastActive = false; // 默认主动技能(镭射/战车)手动点底部释放，也可一键切全自动托管
       this.manualAim = null; // { x, z } | null
       this.events = [];
       this.resetRun(1, {});
@@ -85,15 +86,19 @@
         lightning: sw.lightning > 0 ? 1 : 0
       };
 
-      // 主枪属性（继承「战球工坊」当前装备的专属战球加成与特效！）
+      // 主枪属性（继承「战球工坊」当前装备的专属战球加成 + 狂暴弹幕光环射速加成！）
       const ball = this.metaBonuses.ballSkin || (Config.BALL_SKINS && Config.BALL_SKINS[0]);
       const bb = (ball && ball.bonuses) || {};
+      const sw = this.metaBonuses.skillWorkshop || {};
+      const frenzyLv = sw.passive_frenzy || 0;
+      const frenzyBonus = frenzyLv > 0 ? 0.10 + (frenzyLv - 1) * 0.025 : 0;
+      this.greedMult = (sw.passive_greed || 0) > 0 ? 1.20 + ((sw.passive_greed || 0) - 1) * 0.06 : 1.0;
       this.equippedBallStyle = (ball && ball.style) || 'normal';
       this.gun = {
         baseDamage: 30,
         damageMult: this.metaBonuses.atkMult,
         fireRate: 3.6,
-        fireRateMult: 1.0 + (bb.rateMult || 0),
+        fireRateMult: 1.0 + (bb.rateMult || 0) + frenzyBonus,
         multishot: 1,
         burst: 1,
         pierce: bb.pierce || 0,
@@ -559,6 +564,24 @@
       });
     }
 
+    // 手动触发底部主动技能（聚光镭射炮 / 潮车全线漂移，冷却好一按即发！）
+    castActiveSkill(skillId) {
+      if (this.phase !== 'BATTLE') return { ok: false, reason: 'not_battle' };
+      if (!this.skillLevels[skillId] || this.skillLevels[skillId] <= 0) return { ok: false, reason: 'locked' };
+      if ((this.skillCooldowns[skillId] || 0) > 0) return { ok: false, reason: 'cooldown' };
+      const target = this._pickTarget() || { x: 0, z: -12 };
+      if (skillId === 'laser') this._castLaser(target);
+      else if (skillId === 'car') this._castCar();
+      else if (skillId === 'thermo') this._castThermo(target);
+      else if (skillId === 'frost') this._castFrost(target);
+      else if (skillId === 'lightning') this._castLightning(target);
+      else return { ok: false, reason: 'unknown' };
+
+      const baseCd = Config.SKILLS[skillId].cooldown * (skillId === 'frost' ? this.skillMods.frostCd : 1);
+      this.skillCooldowns[skillId] = Math.max(1.2, baseCd * this.metaBonuses.cdMult);
+      return { ok: true };
+    }
+
     triggerAirstrikeUlt() {
       if (this.phase !== 'BATTLE' || this.ultCharge < 100) return false;
       this.ultCharge = 0;
@@ -779,13 +802,14 @@
         }
       }
 
-      // 3. 5大主动协同技能自动循环释放
-      if (target) {
-        const cdMult = this.metaBonuses.cdMult;
-        for (const key of ['thermo', 'frost', 'laser', 'car', 'lightning']) {
-          if (this.skillLevels[key] <= 0) continue;
-          this.skillCooldowns[key] -= dt;
-          if (this.skillCooldowns[key] <= 0) {
+      // 3. 被动技能自动循环释放；主动技能(laser/car)冷却完就绪等待手动点，若开启「托管」也自动释放！
+      const cdMult = this.metaBonuses.cdMult;
+      for (const key of ['thermo', 'frost', 'laser', 'car', 'lightning']) {
+        if (this.skillLevels[key] <= 0) continue;
+        this.skillCooldowns[key] = Math.max(0, (this.skillCooldowns[key] || 0) - dt);
+        const isActiveManual = (key === 'laser' || key === 'car');
+        if (this.skillCooldowns[key] <= 0 && target) {
+          if (!isActiveManual || this.autoCastActive) {
             if (key === 'thermo') this._castThermo(target);
             if (key === 'frost') this._castFrost(target);
             if (key === 'laser') this._castLaser(target);
@@ -795,6 +819,9 @@
             this.skillCooldowns[key] = Math.max(1.2, baseCd * cdMult);
           }
         }
+      }
+      if (this.autoCastActive && this.ultCharge >= 100 && this.enemies.length >= 6) {
+        this.triggerAirstrikeUlt();
       }
 
       // 4. 弹道更新
@@ -1066,9 +1093,10 @@
 
     getSummary(victory) {
       const ratio = (this.waveIndex + (victory ? 1 : 0)) / this.stageConfig.waves.length;
-      const gold = victory
+      const baseGold = victory
         ? this.stageConfig.clearRewardGold + this.kills * 2
         : Math.round(this.stageConfig.clearRewardGold * 0.35 * Math.max(0.25, ratio)) + this.kills;
+      const gold = Math.round(baseGold * (this.greedMult || 1));
       const gems = victory
         ? this.stageConfig.clearRewardGems
         : Math.round(this.stageConfig.clearRewardGems * 0.25);

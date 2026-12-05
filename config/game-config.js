@@ -254,10 +254,43 @@
     }
   ];
 
-  // 独立「技能工坊」：4 个金币购买解锁 + 1 个看广告永久解锁，均可金币升级，伤害直接叠加当前战球总伤害！
+  // 独立「技能工坊」：明确区分【主动技能（底部点击释放）】与【被动技能（自动触发 / 永久光环）】
   const SKILL_WORKSHOP = [
+    // === 主动技能（战斗底部点击释放，也可一键托管） ===
+    {
+      id: 'laser',
+      kind: 'active',
+      name: '聚光镭射炮',
+      unlockType: 'ad',
+      unlockCost: 0,
+      baseUpCost: 140,
+      stepCost: 65,
+      maxLevel: 20,
+      rarity: 'gold',
+      badge: '主动 · 广告解锁',
+      ballCoeffBase: 3.8,
+      ballCoeffPerLv: 0.50,
+      desc: '【主动】底部点击瞬间释放多道高能紫光贯穿清屏，伤害 = 球伤 × 倍率'
+    },
+    {
+      id: 'car',
+      kind: 'active',
+      name: '潮车全线漂移',
+      unlockType: 'gold',
+      unlockCost: 800,
+      baseUpCost: 150,
+      stepCost: 70,
+      maxLevel: 20,
+      rarity: 'purple',
+      badge: '主动 · 金币解锁',
+      ballCoeffBase: 3.4,
+      ballCoeffPerLv: 0.45,
+      desc: '【主动】底部点击瞬间召唤涂鸦战车冲锋撞飞鸡海，伤害 = 球伤 × 倍率'
+    },
+    // === 被动技能（自动循环释放 / 永久光环） ===
     {
       id: 'thermo',
+      kind: 'passive',
       name: '烈焰灌篮弹',
       unlockType: 'gold',
       unlockCost: 400,
@@ -265,13 +298,14 @@
       stepCost: 55,
       maxLevel: 20,
       rarity: 'purple',
-      badge: '范围爆破',
+      badge: '被动 · 自动轰炸',
       ballCoeffBase: 2.6,
       ballCoeffPerLv: 0.35,
-      desc: '开局自带！重型火焰灌篮砸场，伤害 = 球伤 × 倍率'
+      desc: '【被动】自动周期抛射火焰灌篮大范围爆破，伤害 = 球伤 × 倍率'
     },
     {
       id: 'frost',
+      kind: 'passive',
       name: '极寒冰风暴',
       unlockType: 'gold',
       unlockCost: 600,
@@ -279,52 +313,57 @@
       stepCost: 60,
       maxLevel: 20,
       rarity: 'blue',
-      badge: '冻结控场',
-      ballCoeffBase: 1.8,
-      ballCoeffPerLv: 0.25,
-      desc: '开局自带！范围冰暴冻结鸡海，伤害 = 球伤 × 倍率'
+      badge: '被动 · 自动冻结',
+      ballCoeffBase: 1.9,
+      ballCoeffPerLv: 0.26,
+      desc: '【被动】自动在怪海最密处降下冰暴冻结，伤害 = 球伤 × 倍率'
     },
     {
       id: 'lightning',
+      kind: 'passive',
       name: '电音连锁闪电',
       unlockType: 'gold',
-      unlockCost: 800,
-      baseUpCost: 140,
-      stepCost: 65,
+      unlockCost: 700,
+      baseUpCost: 135,
+      stepCost: 60,
       maxLevel: 20,
       rarity: 'blue',
-      badge: '高频弹射',
-      ballCoeffBase: 2.1,
-      ballCoeffPerLv: 0.28,
-      desc: '开局自带！高压雷电连续跳跃，伤害 = 球伤 × 倍率'
+      badge: '被动 · 自动电击',
+      ballCoeffBase: 2.2,
+      ballCoeffPerLv: 0.30,
+      desc: '【被动】自动释放高压雷电在鸡群间弹射，伤害 = 球伤 × 倍率'
     },
     {
-      id: 'car',
-      name: '潮车全线漂移',
+      id: 'passive_frenzy',
+      kind: 'passive',
+      isAura: true,
+      name: '狂暴弹幕光环',
       unlockType: 'gold',
-      unlockCost: 1000,
-      baseUpCost: 160,
-      stepCost: 75,
+      unlockCost: 500,
+      baseUpCost: 110,
+      stepCost: 50,
       maxLevel: 20,
       rarity: 'purple',
-      badge: '碾压清屏',
-      ballCoeffBase: 3.2,
-      ballCoeffPerLv: 0.42,
-      desc: '开局自带！涂鸦战车冲锋撞飞，伤害 = 球伤 × 倍率'
+      badge: '被动 · 永久光环',
+      ballCoeffBase: 0,
+      ballCoeffPerLv: 0,
+      desc: '【光环】永久提升全军主炮射速 +10% (+2.5%/级)，越打越快！'
     },
     {
-      id: 'laser',
-      name: '聚光镭射炮',
-      unlockType: 'ad',
-      unlockCost: 0,
-      baseUpCost: 150,
-      stepCost: 70,
+      id: 'passive_greed',
+      kind: 'passive',
+      isAura: true,
+      name: '黄金暴富光环',
+      unlockType: 'gold',
+      unlockCost: 500,
+      baseUpCost: 110,
+      stepCost: 50,
       maxLevel: 20,
       rarity: 'gold',
-      badge: '广告限定 · 传说',
-      ballCoeffBase: 3.6,
-      ballCoeffPerLv: 0.48,
-      desc: '看 1 次广告永久解锁！高能纵深紫光，伤害 = 球伤 × 倍率'
+      badge: '被动 · 永久光环',
+      ballCoeffBase: 0,
+      ballCoeffPerLv: 0,
+      desc: '【光环】永久提升每局通关金币收益 +20% (+6%/级)，刷金神器！'
     }
   ];
 

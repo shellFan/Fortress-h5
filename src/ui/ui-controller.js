@@ -71,6 +71,7 @@
         battleHud: $('battle-hud'),
         hudWave: $('hud-wave'),
         hudKills: $('hud-kills'),
+        btnAutoCast: $('btn-auto-cast'),
         btnSpeed: $('btn-speed'),
         btnRetreat: $('btn-retreat'),
         xpFill: $('xp-fill'),
@@ -262,6 +263,16 @@
         this.el.homeLayer.classList.remove('hidden');
         this.renderHome();
       };
+
+      if (this.el.btnAutoCast) {
+        this.el.btnAutoCast.onclick = () => {
+          this.sim.autoCastActive = !this.sim.autoCastActive;
+          this.el.btnAutoCast.textContent = this.sim.autoCastActive ? '托管中' : '手操';
+          this.el.btnAutoCast.style.borderColor = this.sim.autoCastActive ? '#22c55e' : 'rgba(255,255,255,0.22)';
+          this.el.btnAutoCast.style.color = this.sim.autoCastActive ? '#4ade80' : '#fff';
+          this.toast(this.sim.autoCastActive ? '已开启全自动托管（主动技能与大招自动放）' : '已切回手动点击释放主动技能');
+        };
+      }
 
       this.el.btnSpeed.onclick = () => {
         this.sim.speedMult = this.sim.speedMult === 1 ? 2 : 1;
@@ -478,20 +489,43 @@
       const shieldText = this.sim.wall && this.sim.wall.shield > 0 ? ` (+护盾 ${Math.ceil(this.sim.wall.shield)})` : '';
       this.el.wallHpText.textContent = `舞台耐久 ${Math.ceil(this.sim.hp)} / ${this.sim.maxHp}${shieldText}`;
 
-      // 技能槽（主枪 + 最多 4 个已解锁协同技能）
-      const activeKeys = ['gun', 'thermo', 'frost', 'laser', 'car', 'lightning'].filter(
+      // 技能槽（主枪 + 最多 4 个已解锁协同技能，支持手动点击主动技能释放 + 实时冷却倒计时！）
+      const activeKeys = ['gun', 'laser', 'car', 'thermo', 'frost', 'lightning'].filter(
         (k) => this.sim.skillLevels[k] > 0
       );
-      let html = '';
+      this.el.skillSlots.innerHTML = '';
       for (let i = 0; i < 5; i++) {
         const key = activeKeys[i];
+        const slot = document.createElement('div');
         if (key) {
-          html += `<div class="skill-slot active"><span class="svg-ico" style="width:24px;height:24px;">${Icons[key] || ''}</span><span class="skill-slot-lv">Lv.${this.sim.skillLevels[key]}</span></div>`;
+          const isManual = key === 'laser' || key === 'car';
+          const cd = key === 'gun' ? 0 : Math.max(0, this.sim.skillCooldowns[key] || 0);
+          const readyManual = isManual && cd <= 0.05;
+          slot.className = 'skill-slot active' + (readyManual ? ' manual-ready' : '');
+          const tagText = key === 'gun' ? '主炮' : readyManual ? '点击' : isManual ? '主动' : '自动';
+          slot.innerHTML = `
+            <span class="svg-ico" style="width:24px;height:24px;">${Icons[key] || ''}</span>
+            <span class="skill-slot-tag">${tagText}</span>
+            <span class="skill-slot-lv">Lv.${this.sim.skillLevels[key]}</span>
+            ${cd > 0.1 ? `<div class="skill-cd-mask">${cd.toFixed(1)}s</div>` : ''}
+          `;
+          if (key !== 'gun') {
+            slot.onclick = () => {
+              const res = this.sim.castActiveSkill(key);
+              if (res.ok) {
+                root.IronBastion.Bridge.vibrate('medium');
+                this.renderBattleHUD();
+              } else if (res.reason === 'cooldown') {
+                this.toast('技能冷却中...');
+              }
+            };
+          }
         } else {
-          html += `<div class="skill-slot"><span style="font-size:10px;color:#64748b;">空槽</span></div>`;
+          slot.className = 'skill-slot';
+          slot.innerHTML = '<span style="font-size:10px;color:#64748b;">空槽</span>';
         }
+        this.el.skillSlots.appendChild(slot);
       }
-      this.el.skillSlots.innerHTML = html;
 
       // 空袭大招按钮
       const charge = Math.floor(this.sim.ultCharge);
@@ -668,60 +702,85 @@
       const bonuses = this.meta.getBonuses();
       const curBallDmg = Math.round(30 * bonuses.atkMult);
 
-      for (const sk of Config.SKILL_WORKSHOP) {
-        const lv = (this.meta.data.skillWorkshop && this.meta.data.skillWorkshop[sk.id]) || 0;
-        const unlocked = lv > 0;
-        const cost = this.meta.getSkillWorkshopCost(sk.id);
-        const coeff = sk.ballCoeffBase + Math.max(0, lv - 1) * sk.ballCoeffPerLv;
-        const actualDmg = Math.round(curBallDmg * coeff);
+      const sections = [
+        { title: '主动技能（战斗底部点击释放，可切托管）', items: Config.SKILL_WORKSHOP.filter((s) => s.kind === 'active') },
+        { title: '被动技能（自动周期触发 / 永久光环）', items: Config.SKILL_WORKSHOP.filter((s) => s.kind !== 'active') }
+      ];
 
-        const card = document.createElement('div');
-        card.className = `ball-card rarity-${sk.rarity}${unlocked ? ' equipped' : ''}`;
+      for (const sec of sections) {
+        const header = document.createElement('div');
+        header.className = 'workshop-section-title';
+        header.textContent = sec.title;
+        list.appendChild(header);
 
-        let btnHtml = '';
-        if (lv >= sk.maxLevel) {
-          btnHtml = `<button class="g-btn secondary" style="height:36px;padding:0 12px;opacity:0.75;">已满级</button>`;
-        } else if (!unlocked && sk.unlockType === 'ad') {
-          btnHtml = `<button class="g-btn ad" style="height:36px;padding:0 10px;"><span class="svg-ico" style="width:15px;height:15px;">${Icons.ad}</span><span>看广告解锁</span></button>`;
-        } else if (!unlocked) {
-          btnHtml = `<button class="g-btn primary" style="height:36px;padding:0 12px;">${cost} 金解锁</button>`;
-        } else {
-          btnHtml = `<button class="g-btn primary" style="height:36px;padding:0 12px;">${cost} 金升级</button>`;
-        }
-
-        card.innerHTML = `
-          <div class="up-icon-box" style="width:52px;height:52px;border-radius:12px;"><span class="svg-ico" style="width:32px;height:32px;">${Icons[sk.id] || Icons.tech}</span></div>
-          <div class="ball-info">
-            <div class="ball-title-row">
-              <span class="ball-name">${sk.name}</span>
-              <span class="ball-badge">${unlocked ? 'Lv.' + lv + '/' + sk.maxLevel : sk.badge}</span>
-            </div>
-            <div class="ball-stat">球伤(${curBallDmg}) × ${coeff.toFixed(2)} = ${actualDmg} 伤害</div>
-            <div class="ball-desc">${sk.desc}</div>
-          </div>
-          ${btnHtml}
-        `;
-
-        card.querySelector('button').onclick = () => {
-          if (lv >= sk.maxLevel) return;
-          if (!unlocked && sk.unlockType === 'ad') {
-            Bridge.showRewardedAd('unlock_laser_skill', this.meta.data.adFree, () => {
-              this.meta.unlockOrUpgradeSkill(sk.id, true);
-              this.toast(`已永久解锁技能：【${sk.name}】！开局自带！`);
-              this.renderSkillWorkshop();
-            });
-            return;
-          }
-          const res = this.meta.unlockOrUpgradeSkill(sk.id, false);
-          if (res.ok) {
-            this.toast(res.unlocked ? `已解锁技能：【${sk.name}】！` : `升级成功：${sk.name} Lv.${res.level}`);
-            this.renderSkillWorkshop();
-            this.renderHome();
+        for (const sk of sec.items) {
+          const lv = (this.meta.data.skillWorkshop && this.meta.data.skillWorkshop[sk.id]) || 0;
+          const unlocked = lv > 0;
+          const cost = this.meta.getSkillWorkshopCost(sk.id);
+          let statText = '';
+          if (sk.isAura) {
+            if (sk.id === 'passive_frenzy') {
+              const pct = Math.round((10 + Math.max(0, lv - 1) * 2.5) * 10) / 10;
+              statText = unlocked ? `当前生效：全军射速 +${pct}%` : '解锁即享：全军射速 +10%起';
+            } else {
+              const pct = 20 + Math.max(0, lv - 1) * 6;
+              statText = unlocked ? `当前生效：结算金币 +${pct}%` : '解锁即享：结算金币 +20%起';
+            }
           } else {
-            this.toast(`金币不足，需要 ${cost} 金币`);
+            const coeff = sk.ballCoeffBase + Math.max(0, lv - 1) * sk.ballCoeffPerLv;
+            const actualDmg = Math.round(curBallDmg * coeff);
+            statText = `球伤(${curBallDmg}) × ${coeff.toFixed(2)} = ${actualDmg} 伤害`;
           }
-        };
-        list.appendChild(card);
+
+          const card = document.createElement('div');
+          card.className = `ball-card rarity-${sk.rarity}${unlocked ? ' equipped' : ''}`;
+
+          let btnHtml = '';
+          if (lv >= sk.maxLevel) {
+            btnHtml = `<button class="g-btn secondary" style="height:36px;padding:0 12px;opacity:0.75;">已满级</button>`;
+          } else if (!unlocked && sk.unlockType === 'ad') {
+            btnHtml = `<button class="g-btn ad" style="height:36px;padding:0 10px;"><span class="svg-ico" style="width:15px;height:15px;">${Icons.ad}</span><span>看广告解锁</span></button>`;
+          } else if (!unlocked) {
+            btnHtml = `<button class="g-btn primary" style="height:36px;padding:0 12px;">${cost} 金解锁</button>`;
+          } else {
+            btnHtml = `<button class="g-btn primary" style="height:36px;padding:0 12px;">${cost} 金升级</button>`;
+          }
+
+          const iconKey = sk.id === 'passive_frenzy' ? 'crit' : sk.id === 'passive_greed' ? 'gold' : sk.id;
+          card.innerHTML = `
+            <div class="up-icon-box" style="width:50px;height:50px;border-radius:12px;"><span class="svg-ico" style="width:30px;height:30px;">${Icons[iconKey] || Icons.tech}</span></div>
+            <div class="ball-info">
+              <div class="ball-title-row">
+                <span class="ball-name">${sk.name}</span>
+                <span class="ball-badge">${unlocked ? 'Lv.' + lv + '/' + sk.maxLevel : sk.badge}</span>
+              </div>
+              <div class="ball-stat">${statText}</div>
+              <div class="ball-desc">${sk.desc}</div>
+            </div>
+            ${btnHtml}
+          `;
+
+          card.querySelector('button').onclick = () => {
+            if (lv >= sk.maxLevel) return;
+            if (!unlocked && sk.unlockType === 'ad') {
+              Bridge.showRewardedAd('unlock_laser_skill', this.meta.data.adFree, () => {
+                this.meta.unlockOrUpgradeSkill(sk.id, true);
+                this.toast(`已永久解锁主动技能：【${sk.name}】！战斗底部可点！`);
+                this.renderSkillWorkshop();
+              });
+              return;
+            }
+            const res = this.meta.unlockOrUpgradeSkill(sk.id, false);
+            if (res.ok) {
+              this.toast(res.unlocked ? `已解锁技能：【${sk.name}】！` : `升级成功：${sk.name} Lv.${res.level}`);
+              this.renderSkillWorkshop();
+              this.renderHome();
+            } else {
+              this.toast(`金币不足，需要 ${cost} 金币`);
+            }
+          };
+          list.appendChild(card);
+        }
       }
     }
 
