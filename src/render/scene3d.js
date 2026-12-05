@@ -894,15 +894,30 @@
       }
       ctx.restore();
 
-      // 5. 流线型黑金跑车主体（厚涂渐变 + 深棕粗描边）
+      // 5. 流线型跑车/战车主体（随战车 1/2/3 阶进化为：黑金赛车 → 烈焰重装车 → 紫金超新星霸主！）
+      const tier = car.tier || 1;
       const bodyGrad = ctx.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
-      bodyGrad.addColorStop(0, '#1e293b');
-      bodyGrad.addColorStop(0.25, '#334155');
-      bodyGrad.addColorStop(0.5, '#475569');
-      bodyGrad.addColorStop(0.75, '#334155');
-      bodyGrad.addColorStop(1, '#0f172a');
+      if (tier === 3) {
+        bodyGrad.addColorStop(0, '#581c87');
+        bodyGrad.addColorStop(0.28, '#9333ea');
+        bodyGrad.addColorStop(0.5, '#facc15');
+        bodyGrad.addColorStop(0.72, '#9333ea');
+        bodyGrad.addColorStop(1, '#3b0764');
+      } else if (tier === 2) {
+        bodyGrad.addColorStop(0, '#7f1d1d');
+        bodyGrad.addColorStop(0.25, '#dc2626');
+        bodyGrad.addColorStop(0.5, '#fb923c');
+        bodyGrad.addColorStop(0.75, '#dc2626');
+        bodyGrad.addColorStop(1, '#450a0a');
+      } else {
+        bodyGrad.addColorStop(0, '#1e293b');
+        bodyGrad.addColorStop(0.25, '#334155');
+        bodyGrad.addColorStop(0.5, '#475569');
+        bodyGrad.addColorStop(0.75, '#334155');
+        bodyGrad.addColorStop(1, '#0f172a');
+      }
       ctx.fillStyle = bodyGrad;
-      ctx.strokeStyle = '#1c1008';
+      ctx.strokeStyle = tier === 3 ? '#fef08a' : '#1c1008';
       ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.moveTo(-w * 0.42, -h * 0.48);
@@ -969,13 +984,67 @@
       ctx.fill();
       ctx.stroke();
 
-      // 车尾红色大尾翼 + 双刹车灯
-      ctx.fillStyle = '#ef4444';
+      // 车尾红色大尾翼 + 3 阶紫金能量光环
+      ctx.fillStyle = tier === 3 ? '#facc15' : '#ef4444';
       ctx.beginPath();
       ctx.roundRect(-w * 0.52, h * 0.36, w * 1.04, h * 0.1, 3);
       ctx.fill();
       ctx.stroke();
 
+      if (tier >= 2) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = tier === 3 ? 'rgba(232, 121, 249, 0.85)' : 'rgba(251, 146, 60, 0.8)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, -h * 0.1, w * 0.65, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // 绘制 5 阶进化城墙防线发光特效（电网 / 烈焰 / 离子护盾 / 黄金圣殿）
+    _drawWallDefense(ctx, sim, now) {
+      const wall = sim.wall;
+      if (!wall || (wall.tier <= 0 && wall.reflectDmg <= 0)) return;
+      const wallY = this.worldToScreen(0, 0.85).y;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      if (wall.tier >= 1 || wall.reflectDmg > 0) {
+        // 高压电网锯齿电弧线
+        ctx.strokeStyle = wall.tier >= 4 ? '#fef08a' : '#38bdf8';
+        ctx.lineWidth = wall.tier >= 4 ? 4 : 2.8;
+        ctx.beginPath();
+        for (let x = 16; x <= this.w - 16; x += 18) {
+          const jy = wallY + Math.sin(now * 24 + x * 0.15) * 4;
+          if (x === 16) ctx.moveTo(x, jy);
+          else ctx.lineTo(x, jy);
+        }
+        ctx.stroke();
+      }
+
+      if (wall.tier >= 2) {
+        // 烈焰防线热浪光带
+        const fGrad = ctx.createLinearGradient(0, wallY - 14, 0, wallY + 8);
+        fGrad.addColorStop(0, 'rgba(249, 115, 22, 0)');
+        fGrad.addColorStop(0.6, wall.tier >= 4 ? 'rgba(250, 204, 21, 0.55)' : 'rgba(249, 115, 22, 0.45)');
+        fGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        ctx.fillStyle = fGrad;
+        ctx.fillRect(10, wallY - 14, this.w - 20, 22);
+      }
+
+      if (wall.shield > 0) {
+        // 科幻离子护盾能量弧
+        ctx.strokeStyle = wall.tier >= 4 ? 'rgba(254, 240, 138, 0.85)' : 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(14, wallY + 4);
+        ctx.quadraticCurveTo(this.w * 0.5, wallY - 22, this.w - 14, wallY + 4);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -1152,7 +1221,8 @@
         ctx.globalAlpha = 1;
       }
 
-      // 9. 前景主角「酷鸡炮手」
+      // 9. 城墙防线发光护盾/电网 + 前景主角「酷鸡炮手」
+      this._drawWallDefense(ctx, sim, now);
       this._drawHeroCoolChicken(ctx, now, sim.phase === 'HOME');
 
       ctx.restore();

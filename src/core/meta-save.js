@@ -21,7 +21,7 @@
       adFree: false,
       starterBuff: false,
       purchasedPacks: {},
-      upgrades: { atk: 0, hp: 0, crit: 0, cd: 0 },
+      upgrades: { atk: 0, hp: 0, car: 0, crit: 0, cd: 0 },
       stats: { totalKills: 0, totalRuns: 0, adsWatched: 0 }
     };
   }
@@ -72,11 +72,22 @@
 
     getBonuses() {
       const u = this.data.upgrades;
+      const hpLv = u.hp || 0;
+      const carLv = u.car || 0;
+      // 城墙 5 阶进化：0钢铁 / 1电网 / 2烈焰 / 3护盾 / 4黄金圣殿
+      const wallTier = hpLv >= 35 ? 4 : hpLv >= 22 ? 3 : hpLv >= 12 ? 2 : hpLv >= 5 ? 1 : 0;
+      // 战车 3 阶进化：1黑金赛车 / 2烈焰重装车 / 3紫金超新星霸主
+      const carTier = carLv >= 16 ? 3 : carLv >= 8 ? 2 : 1;
       return {
-        atkMult: 1 + (u.atk || 0) * 0.18 + (this.data.starterBuff ? 0.2 : 0),
-        hpMult: 1 + (u.hp || 0) * 0.22,
+        atkMult: 1 + (u.atk || 0) * 0.22 + (this.data.starterBuff ? 0.25 : 0),
+        hpMult: 1 + hpLv * 0.28,
+        wallTier,
+        carLv,
+        carTier,
+        carDmgMult: 1 + carLv * 0.30,
+        startWithCar: carLv >= 3,
         critBonus: (u.crit || 0) * 0.05,
-        cdMult: Math.max(0.45, 1 - (u.cd || 0) * 0.04)
+        cdMult: Math.max(0.42, 1 - (u.cd || 0) * 0.04)
       };
     }
 

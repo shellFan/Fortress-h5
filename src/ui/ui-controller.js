@@ -415,7 +415,8 @@
       this.el.wallHpFill.style.width = `${hpPct}%`;
       this.el.wallHpFill.style.background =
         hpPct > 45 ? 'linear-gradient(90deg, #16a34a, #4ade80)' : 'linear-gradient(90deg, #dc2626, #f97316)';
-      this.el.wallHpText.textContent = `舞台耐久 ${Math.ceil(this.sim.hp)} / ${this.sim.maxHp}`;
+      const shieldText = this.sim.wall && this.sim.wall.shield > 0 ? ` (+护盾 ${Math.ceil(this.sim.wall.shield)})` : '';
+      this.el.wallHpText.textContent = `舞台耐久 ${Math.ceil(this.sim.hp)} / ${this.sim.maxHp}${shieldText}`;
 
       // 技能槽（主枪 + 最多 4 个已解锁协同技能）
       const activeKeys = ['gun', 'thermo', 'frost', 'laser', 'car', 'lightning'].filter(

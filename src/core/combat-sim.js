@@ -29,7 +29,7 @@
       const idx = Math.max(0, Math.min(Config.STAGES.length - 1, (stageNumber || 1) - 1));
       this.stageConfig = Config.STAGES[idx];
       this.metaBonuses = Object.assign(
-        { atkMult: 1, hpMult: 1, critBonus: 0, cdMult: 1 },
+        { atkMult: 1, hpMult: 1, wallTier: 0, carLv: 0, carTier: 1, carDmgMult: 1, startWithCar: false, critBonus: 0, cdMult: 1 },
         metaBonuses || {}
       );
 
@@ -52,31 +52,42 @@
       this.maxHp = Math.round(Config.BASE_WALL_HP * this.metaBonuses.hpMult);
       this.hp = this.maxHp;
 
-      // 经验与升级
+      // 城墙 5 阶进化属性（0钢铁 / 1电网 / 2烈焰 / 3护盾 / 4黄金圣殿）
+      const wt = this.metaBonuses.wallTier || 0;
+      this.wall = {
+        tier: wt,
+        reflectDmg: wt >= 4 ? 180 : wt >= 1 ? 70 * wt : 0,
+        knockback: wt >= 1 ? 1.8 : 0,
+        regenPct: wt >= 4 ? 0.025 : wt >= 2 ? 0.015 : 0,
+        shield: wt >= 4 ? Math.round(this.maxHp * 0.4) : wt >= 3 ? Math.round(this.maxHp * 0.25) : 0,
+        maxShield: wt >= 4 ? Math.round(this.maxHp * 0.4) : wt >= 3 ? Math.round(this.maxHp * 0.25) : 0
+      };
+
+      // 经验与升级（拉高门槛，单局满屏怪海只弹 5~6 次选卡，偶尔点一下更爽不打断）
       this.level = 1;
       this.xp = 0;
-      this.xpToNext = 65;
+      this.xpToNext = 190;
       this.pickCounts = {};
       this.levelUpChoices = [];
 
       // 主动全屏大招能量（满 100 可手动释放空袭轰炸）
-      this.ultCharge = 35;
+      this.ultCharge = 45;
 
-      // 技能等级
+      // 技能等级（战车改装 >= Lv.3 开局直接送战车！）
       this.skillLevels = {
         gun: 1,
         thermo: 0,
         frost: 0,
         laser: 0,
-        car: 0,
+        car: this.metaBonuses.startWithCar ? 1 : 0,
         lightning: 0
       };
 
-      // 主枪属性
+      // 主枪属性（稍微提升初始弹速与手感，开局就能爽快清怪海）
       this.gun = {
-        baseDamage: 24,
+        baseDamage: 30,
         damageMult: this.metaBonuses.atkMult,
-        fireRate: 3.1,
+        fireRate: 3.6,
         fireRateMult: 1.0,
         multishot: 1,
         burst: 1,
@@ -84,7 +95,7 @@
         splitCount: 0,
         explosiveRadius: 0,
         burnDps: 0,
-        critChance: 0.1 + this.metaBonuses.critBonus,
+        critChance: 0.12 + this.metaBonuses.critBonus,
         critMult: 2.0,
         cooldown: 0,
         burstQueue: 0,
@@ -135,16 +146,27 @@
       const w = this.stageConfig.waves[wIdx];
       if (!w) return;
       this.waveIndex = wIdx;
+      // 3阶及以上护盾城墙：每波开始自动充满能量护盾
+      if (this.wall && this.wall.maxShield > 0) {
+        this.wall.shield = this.wall.maxShield;
+      }
       this.spawnQueue = [];
-      for (let i = 0; i < w.count; i++) {
-        const typeId = w.mix[Math.floor(this.rng() * w.mix.length)];
-        this.spawnQueue.push({ typeId, delay: w.interval });
+      const batch = w.batch || 2;
+      let left = w.count;
+      while (left > 0) {
+        const n = Math.min(batch, left);
+        const types = [];
+        for (let i = 0; i < n; i++) {
+          types.push(w.mix[Math.floor(this.rng() * w.mix.length)]);
+        }
+        this.spawnQueue.push({ types, delay: w.interval });
+        left -= n;
       }
       const bossKey = w.bossType || (w.boss ? 'boss' : null);
       if (bossKey) {
-        this.spawnQueue.push({ typeId: bossKey, delay: 1.0 });
+        this.spawnQueue.push({ types: [bossKey], delay: 1.0 });
       }
-      this.spawnTimer = 0.25;
+      this.spawnTimer = 0.2;
       const bossDef = bossKey ? Config.ENEMIES[bossKey] : null;
       this.pushEvent('wave_start', {
         wave: wIdx + 1,
@@ -444,22 +466,37 @@
 
     _castCar() {
       const def = Config.SKILLS.car;
-      const dmg = def.damage * this.metaBonuses.atkMult * this.skillMods.carDmg;
-      const count = this.skillMods.carCount;
+      const carTier = Math.min(
+        3,
+        Math.max(
+          this.metaBonuses.carTier || 1,
+          this.skillLevels.car >= 4 ? 3 : this.skillLevels.car >= 2 ? 2 : 1
+        )
+      );
+      const tierMult = carTier === 3 ? 1.55 : carTier === 2 ? 1.25 : 1.0;
+      const dmg =
+        def.damage *
+        this.metaBonuses.atkMult *
+        (this.metaBonuses.carDmgMult || 1) *
+        this.skillMods.carDmg *
+        tierMult;
+      const width = def.width * (carTier === 3 ? 1.45 : carTier === 2 ? 1.22 : 1.0);
+      const count = this.skillMods.carCount + (carTier === 3 ? 1 : 0);
       for (let i = 0; i < count; i++) {
-        const laneX = count === 1 ? (this.rng() * 2 - 1) * 3.2 : ((i / (count - 1)) * 2 - 1) * 3.8;
+        const laneX = count === 1 ? (this.rng() * 2 - 1) * 3.0 : ((i / (count - 1)) * 2 - 1) * 4.0;
         this.cars.push({
           uid: this._seq++,
+          tier: carTier,
           x: laneX,
           z: 1.5,
-          speed: 17,
-          width: def.width,
+          speed: carTier === 3 ? 21 : carTier === 2 ? 19 : 17,
+          width,
           damage: dmg,
-          knockback: def.knockback,
+          knockback: def.knockback + (carTier - 1) * 1.1,
           hitIds: new Set()
         });
       }
-      this.pushEvent('skill_cast', { skillId: 'car' });
+      this.pushEvent('skill_cast', { skillId: 'car', tier: carTier });
     }
 
     _castLightning(target) {
@@ -618,14 +655,22 @@
         if (this.comboTimer <= 0) this.combo = 0;
       }
 
-      // 1. 刷怪
-      if (this.spawnQueue.length > 0) {
+      // 1. 成排满屏刷怪（同屏最多 85 只，保证满屏鸡海爽感与 60fps 流畅度）
+      if (this.spawnQueue.length > 0 && this.enemies.length < 85) {
         this.spawnTimer -= dt;
         if (this.spawnTimer <= 0) {
           const item = this.spawnQueue.shift();
-          this._spawnEnemy(item.typeId);
+          const list = item.types || [item.typeId];
+          for (const tId of list) {
+            this._spawnEnemy(tId);
+          }
           this.spawnTimer = item.delay;
         }
+      }
+
+      // 城墙自愈恢复（烈焰堡垒/纳米自愈）
+      if (this.wall && this.wall.regenPct > 0 && this.hp < this.maxHp) {
+        this.hp = Math.min(this.maxHp, this.hp + this.maxHp * this.wall.regenPct * dt);
       }
 
       const target = this._pickTarget();
@@ -867,10 +912,29 @@
           }
         }
         if (e.z >= 0.8) {
-          this.hp = Math.max(0, this.hp - e.damage);
-          this.pushEvent('wall_hit', { damage: e.damage, hp: this.hp, maxHp: this.maxHp });
+          let incoming = e.damage;
+          // 城墙能量护盾优先吸收伤害
+          if (this.wall && this.wall.shield > 0) {
+            const absorbed = Math.min(this.wall.shield, incoming);
+            this.wall.shield -= absorbed;
+            incoming -= absorbed;
+          }
+          if (incoming > 0) {
+            this.hp = Math.max(0, this.hp - incoming);
+            this.pushEvent('wall_hit', { damage: incoming, hp: this.hp, maxHp: this.maxHp });
+          }
+
+          // 城墙高压电网反伤 + 击退
+          if (this.wall && this.wall.reflectDmg > 0) {
+            this._damageEnemy(e, this.wall.reflectDmg * this.metaBonuses.atkMult, { kind: 'lightning' });
+          }
+
           if (e.isBoss) {
-            e.z -= 3.0;
+            e.z -= 3.0 + (this.wall ? this.wall.knockback * 0.4 : 0);
+          } else if (this.wall && this.wall.knockback > 0 && e.hp > 0) {
+            e.z -= this.wall.knockback;
+            e.slowTimer = Math.max(e.slowTimer, 1.2);
+            e.slowFactor = Math.max(e.slowFactor, 0.45);
           } else {
             this.enemies.splice(i, 1);
           }
@@ -882,11 +946,11 @@
         }
       }
 
-      // 8. 升级检测（弹出三选一技能卡！）
+      // 8. 升级检测（单局约 5~6 次高价值三选一，偶尔点卡不打断爽刷）
       if (this.xp >= this.xpToNext) {
         this.xp -= this.xpToNext;
         this.level += 1;
-        this.xpToNext = Math.round(this.xpToNext * 1.32 + 25);
+        this.xpToNext = Math.round(this.xpToNext * 1.48 + 45);
         const choices = this._rollLevelUpChoices();
         if (choices.length > 0) {
           this.levelUpChoices = choices;
