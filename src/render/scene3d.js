@@ -157,6 +157,15 @@
             maxLife: 0.45
           });
           if (SFX) SFX.playExplosion(true);
+        } else if (ev.type === 'boss_invuln') {
+          this.fxList.push({ kind: 'frost', x: ev.payload.x, z: ev.payload.z, radius: 3.4, life: 0.45, maxLife: 0.45 });
+          this._spawnParticles(ev.payload.x, ev.payload.z, '#fef08a', 14, 1.3);
+          if (SFX) SFX.playFrost();
+        } else if (ev.type === 'boss_summon' || ev.type === 'boss_rage') {
+          this.fxList.push({ kind: 'explosion', x: ev.payload.x, z: ev.payload.z, radius: 4.2, life: 0.5, maxLife: 0.5 });
+          this._spawnParticles(ev.payload.x, ev.payload.z, '#c084fc', 16, 1.4);
+          this.shakeTrauma = Math.min(1, this.shakeTrauma + 0.4);
+          if (SFX) SFX.playLaser();
         } else if (ev.type === 'level_up') {
           if (SFX) SFX.playLevelUp();
         }
@@ -602,6 +611,38 @@
         ctx.stroke();
       }
 
+      // Boss 无敌金钟罩护盾（旋转双层发光能量罩）
+      if (e.invulnTimer > 0) {
+        ctx.save();
+        ctx.rotate(runTime * 3.8);
+        const shieldR = baseSize * 0.62;
+        const shGrad = ctx.createRadialGradient(0, 0, shieldR * 0.4, 0, 0, shieldR);
+        shGrad.addColorStop(0, 'rgba(254, 240, 138, 0.12)');
+        shGrad.addColorStop(0.75, 'rgba(250, 204, 21, 0.45)');
+        shGrad.addColorStop(1, 'rgba(255, 255, 255, 0.88)');
+        ctx.fillStyle = shGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, shieldR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#fef08a';
+        ctx.setLineDash([12, 7]);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 大 Boss 残血狂暴红焰光圈
+      if (e.rageTimer > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, baseSize * (0.58 + Math.sin(runTime * 18) * 0.06), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.restore();
 
       // 精致立体血条
@@ -653,48 +694,135 @@
       }
     }
 
-    // 立体高光旋转卡通篮球子弹
+    // 5 阶炫酷进化特效球渲染（普通橙球 / 蓝电穿甲球 / 烈焰岩浆球 / 炫金分裂球 / 紫金超新星终极球）
     _drawProjectile(ctx, proj, runTime) {
       const p = this.worldToScreen(proj.x, proj.z);
-      const r = (proj.kind === 'thermo' ? 16 : proj.kind === 'shrapnel' ? 7 : 10) * p.scale;
+      const style = proj.kind === 'thermo' ? 'thermo' : proj.kind === 'shrapnel' ? 'shrapnel' : (proj.ballStyle || 'normal');
+      const r = (
+        style === 'thermo' ? 18 :
+        style === 'shrapnel' ? 7.5 :
+        style === 'supernova' ? 13.5 :
+        style === 'normal' ? 10.5 : 12
+      ) * p.scale;
 
-      // 发光拖尾
+      // 1. 炫光加色动态拖尾 + 气动破风尾迹
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
+      const trailColors = {
+        normal: ['rgba(251, 146, 60, 0.72)', 'rgba(254, 240, 138, 0.35)'],
+        plasma: ['rgba(56, 189, 248, 0.85)', 'rgba(224, 242, 254, 0.45)'],
+        magma: ['rgba(239, 68, 68, 0.85)', 'rgba(251, 146, 60, 0.45)'],
+        gold_split: ['rgba(250, 204, 21, 0.88)', 'rgba(254, 240, 138, 0.48)'],
+        supernova: ['rgba(192, 132, 252, 0.92)', 'rgba(250, 204, 21, 0.55)'],
+        thermo: ['rgba(239, 68, 68, 0.92)', 'rgba(253, 224, 71, 0.55)'],
+        shrapnel: ['rgba(250, 204, 21, 0.75)', 'rgba(251, 146, 60, 0.35)']
+      };
+      const [cOuter, cInner] = trailColors[style] || trailColors.normal;
+      const tx = p.x - proj.vx * 0.75;
+      const ty = p.y - proj.vz * 1.05;
+
+      const tGrad = ctx.createLinearGradient(p.x, p.y, tx, ty);
+      tGrad.addColorStop(0, cOuter);
+      tGrad.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x - proj.vx * 0.55, p.y - proj.vz * 0.78);
-      ctx.strokeStyle = proj.kind === 'thermo' ? 'rgba(239, 68, 68, 0.75)' : 'rgba(251, 146, 60, 0.65)';
-      ctx.lineWidth = r * 1.3;
+      ctx.lineTo(tx, ty);
+      ctx.strokeStyle = tGrad;
+      ctx.lineWidth = r * 1.65;
       ctx.lineCap = 'round';
       ctx.stroke();
+
+      // 内芯亮白光尾
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - proj.vx * 0.38, p.y - proj.vz * 0.52);
+      ctx.strokeStyle = cInner;
+      ctx.lineWidth = r * 0.65;
+      ctx.stroke();
+
+      // 外圈能量光晕
+      if (style !== 'normal') {
+        const halo = ctx.createRadialGradient(p.x, p.y, r * 0.4, p.x, p.y, r * 2.1);
+        halo.addColorStop(0, cOuter);
+        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
 
+      // 2. 穿甲/超新星专属前向气动破风锥
+      if (style === 'plasma' || style === 'supernova') {
+        const ang = Math.atan2(proj.vx, proj.vz);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(-ang + Math.PI);
+        ctx.strokeStyle = style === 'supernova' ? '#fef08a' : '#bae6fd';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-r * 1.1, r * 0.4);
+        ctx.quadraticCurveTo(0, -r * 1.7, r * 1.1, r * 0.4);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. 高速旋转立体篮球核心
       ctx.save();
       ctx.translate(p.x, p.y);
-      ctx.rotate(runTime * 16 + proj.uid);
+      ctx.rotate(runTime * 18 + proj.uid);
 
-      const bGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
-      bGrad.addColorStop(0, proj.kind === 'thermo' ? '#fef08a' : '#fdba74');
-      bGrad.addColorStop(0.55, proj.kind === 'thermo' ? '#ef4444' : '#f97316');
-      bGrad.addColorStop(1, '#7c2d12');
+      const bGrad = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.1, 0, 0, r);
+      if (style === 'plasma') {
+        bGrad.addColorStop(0, '#ffffff');
+        bGrad.addColorStop(0.5, '#38bdf8');
+        bGrad.addColorStop(1, '#1d4ed8');
+      } else if (style === 'magma' || style === 'thermo') {
+        bGrad.addColorStop(0, '#fef08a');
+        bGrad.addColorStop(0.5, '#ef4444');
+        bGrad.addColorStop(1, '#7f1d1d');
+      } else if (style === 'gold_split') {
+        bGrad.addColorStop(0, '#ffffff');
+        bGrad.addColorStop(0.45, '#fde047');
+        bGrad.addColorStop(1, '#b45309');
+      } else if (style === 'supernova') {
+        bGrad.addColorStop(0, '#ffffff');
+        bGrad.addColorStop(0.4, '#e879f9');
+        bGrad.addColorStop(0.8, '#9333ea');
+        bGrad.addColorStop(1, '#f59e0b');
+      } else {
+        bGrad.addColorStop(0, '#fdba74');
+        bGrad.addColorStop(0.55, '#f97316');
+        bGrad.addColorStop(1, '#7c2d12');
+      }
 
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fillStyle = bGrad;
       ctx.fill();
       ctx.lineWidth = 2.2;
-      ctx.strokeStyle = '#2b1810';
+      ctx.strokeStyle = style === 'supernova' ? '#fef08a' : '#2b1810';
       ctx.stroke();
 
+      // 篮球纹路
       ctx.beginPath();
       ctx.moveTo(-r, 0);
       ctx.lineTo(r, 0);
       ctx.moveTo(0, -r);
       ctx.lineTo(0, r);
-      ctx.strokeStyle = '#431407';
+      ctx.strokeStyle = style === 'plasma' ? '#e0f2fe' : style === 'supernova' ? '#faf5ff' : '#431407';
       ctx.lineWidth = 1.5;
       ctx.stroke();
+
+      // 炫金分裂/超新星环绕星环
+      if (style === 'gold_split' || style === 'supernova') {
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.45, r * 0.55, 0.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.restore();
     }
 

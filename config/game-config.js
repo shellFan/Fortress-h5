@@ -7,7 +7,7 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const SKILLS = {
-    gun: { id: 'gun', name: '篮球加特林', tag: '核心主炮', color: '#f97316', hex: 0xf97316, maxLevel: 8 },
+    gun: { id: 'gun', name: '篮球加特林', tag: '核心主炮', color: '#f97316', hex: 0xf97316, maxLevel: 10 },
     thermo: { id: 'thermo', name: '烈焰灌篮弹', tag: '火焰爆破', color: '#ef4444', hex: 0xef4444, cooldown: 4.0, damage: 78, radius: 3.4, burnDps: 24, maxLevel: 5 },
     frost: { id: 'frost', name: '极寒冰风暴', tag: '范围冰冻', color: '#06b6d4', hex: 0x38bdf8, cooldown: 5.2, damage: 48, radius: 3.8, slow: 0.55, freezeSec: 1.5, maxLevel: 5 },
     laser: { id: 'laser', name: '聚光镭射炮', tag: '舞台贯穿', color: '#a855f7', hex: 0xc084fc, cooldown: 4.8, damage: 96, width: 1.5, maxLevel: 5 },
@@ -18,9 +18,9 @@
   const UPGRADE_CARDS = [
     { id: 'gun_multishot', skillId: 'gun', name: '多重篮球齐射', stat: '弹道 +1', rarity: 'gold', desc: '每次额外并发 1 颗旋转篮球横扫全场', maxPicks: 3, apply: (s) => { s.gun.multishot += 1; s.skillLevels.gun++; } },
     { id: 'gun_burst', skillId: 'gun', name: '极速连发弹匣', stat: '连发 +1', rarity: 'gold', desc: '每次射击连续抛射 1 轮密集篮球弹幕', maxPicks: 2, apply: (s) => { s.gun.burst += 1; s.skillLevels.gun++; } },
-    { id: 'gun_split', skillId: 'gun', name: '弹力分裂篮球', stat: '分裂 ×4', rarity: 'gold', desc: '命中后向四周弹射 4 颗迷你篮球清屏', maxPicks: 2, apply: (s) => { s.gun.splitCount += 4; s.skillLevels.gun++; } },
-    { id: 'gun_pierce', skillId: 'gun', name: '大力穿心球', stat: '穿透 +2', rarity: 'purple', desc: '额外穿透 2 名敌人且基础伤害 +25%', maxPicks: 3, apply: (s) => { s.gun.pierce += 2; s.gun.damageMult += 0.25; s.skillLevels.gun++; } },
-    { id: 'gun_fire', skillId: 'gun', name: '火焰暴扣球', stat: '范围灼烧', rarity: 'purple', desc: '命中引发火焰爆炸并点燃周围鸡群', maxPicks: 2, apply: (s) => { s.gun.explosiveRadius += 1.35; s.gun.burnDps += 18; s.skillLevels.gun++; } },
+    { id: 'gun_split', skillId: 'gun', name: '弹力分裂篮球', stat: '分裂 ×4', rarity: 'gold', desc: '命中后向四周弹射 4 颗迷你星光球清屏', maxPicks: 2, apply: (s) => { s.gun.splitCount += 4; s.skillLevels.gun++; } },
+    { id: 'gun_pierce', skillId: 'gun', name: '雷电穿心球', stat: '穿透 +2', rarity: 'purple', desc: '进化蓝电穿甲球，穿透 +2 且伤害 +25%', maxPicks: 3, apply: (s) => { s.gun.pierce += 2; s.gun.damageMult += 0.25; s.skillLevels.gun++; } },
+    { id: 'gun_fire', skillId: 'gun', name: '烈焰暴扣球', stat: '范围灼烧', rarity: 'purple', desc: '进化烈焰火球，命中爆炸并点燃周围鸡群', maxPicks: 2, apply: (s) => { s.gun.explosiveRadius += 1.35; s.gun.burnDps += 18; s.skillLevels.gun++; } },
     { id: 'gun_rapid', skillId: 'gun', name: '节奏超频手速', stat: '射速 +30%', rarity: 'blue', desc: '射击速度 +30%，暴击率额外 +10%', maxPicks: 3, apply: (s) => { s.gun.fireRateMult += 0.30; s.gun.critChance += 0.10; s.skillLevels.gun++; } },
 
     { id: 'unlock_thermo', skillId: 'thermo', name: '烈焰灌篮弹', stat: '范围爆破', rarity: 'purple', desc: '巨型火焰灌篮砸下，爆破并点燃球场', isUnlock: true, maxPicks: 1, apply: (s) => { s.skillLevels.thermo = 1; } },
@@ -36,7 +36,7 @@
     { id: 'wall_repair', skillId: 'gun', name: '舞台紧急加固', stat: '回血 +35%', rarity: 'blue', desc: '立即恢复 35% 耐久，最大耐久 +20%', maxPicks: 2, apply: (s) => { s.maxHp = Math.round(s.maxHp * 1.2); s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * 0.35)); } }
   ];
 
-  // 魔性鸡仔家族（含打篮球、唱、跳、中分头、背带裤 + 4种特色小Boss + 第4关超级大Boss）
+  // 魔性鸡仔家族 + 4 种特色小 Boss + 每 4 关超级大 Boss（均带无敌护盾与召唤小弟技能参数）
   const ENEMIES = {
     zombie: { id: 'zombie', spriteKey: 'zombie', name: '练习鸡', hp: 96, speed: 1.9, damage: 9, xp: 11, radius: 0.54, color: '#facc15', scale: 1.0 },
     baller: { id: 'baller', spriteKey: 'runner', name: '打篮球的鸡', hp: 115, speed: 2.35, damage: 10, xp: 13, radius: 0.56, color: '#fb923c', scale: 1.04 },
@@ -46,7 +46,6 @@
     suspender: { id: 'suspender', spriteKey: 'brute', name: '背带裤的鸡', hp: 245, speed: 1.45, damage: 16, xp: 20, radius: 0.72, color: '#60a5fa', scale: 1.25 },
     brute: { id: 'brute', spriteKey: 'brute', name: '篮板重甲鸡', hp: 290, speed: 1.3, damage: 18, xp: 22, radius: 0.76, color: '#60a5fa', scale: 1.3 },
 
-    // 每关小 Boss（体型 1.65x，带专属出场台词与头顶气泡）
     mini_baller: {
       id: 'mini_baller',
       spriteKey: 'runner',
@@ -60,6 +59,7 @@
       scale: 1.68,
       isBoss: true,
       isMiniBoss: true,
+      bossSkills: { invulnCd: 9.5, invulnDur: 2.2, summonCd: 8.5, summonCount: 4, summonPool: ['baller', 'parted'] },
       bannerText: '小BOSS登场：练习时长两年半 · 运球鸡队长！',
       quotes: ['练习时长两年半！', '看我运球过人！', '你干嘛～哎呦！']
     },
@@ -76,6 +76,7 @@
       scale: 1.68,
       isBoss: true,
       isMiniBoss: true,
+      bossSkills: { invulnCd: 9.0, invulnDur: 2.4, summonCd: 8.0, summonCount: 4, summonPool: ['singer', 'dancer'] },
       bannerText: '小BOSS登场：你干嘛～哎呦 · 灵魂麦霸鸡！',
       quotes: ['你干嘛～哎呦！', '唱一首给你听♪', '别打我麦克风！']
     },
@@ -93,6 +94,7 @@
       zigzag: true,
       isBoss: true,
       isMiniBoss: true,
+      bossSkills: { invulnCd: 8.5, invulnDur: 2.5, summonCd: 7.5, summonCount: 5, summonPool: ['dancer', 'baller'] },
       bannerText: '小BOSS登场：铁山靠舞王鸡 · 丝滑登场！',
       quotes: ['铁山靠警告！', '看我丝滑舞步～', '哎呦！踩我脚了！']
     },
@@ -109,11 +111,10 @@
       scale: 1.75,
       isBoss: true,
       isMiniBoss: true,
+      bossSkills: { invulnCd: 8.5, invulnDur: 2.6, summonCd: 7.5, summonCount: 5, summonPool: ['parted', 'suspender'] },
       bannerText: '小BOSS登场：中分背带裤队长 · 终极压阵！',
       quotes: ['背带裤一穿谁都不爱', '别弄乱我中分！', '练习时长两年半！']
     },
-
-    // 第 4 关超级大 Boss（黑金皇冠红墨镜鸡王！）
     boss: {
       id: 'boss',
       spriteKey: 'boss',
@@ -127,90 +128,78 @@
       scale: 2.25,
       isBoss: true,
       isMegaBoss: true,
+      bossSkills: { invulnCd: 8.0, invulnDur: 2.8, summonCd: 6.8, summonCount: 6, summonPool: ['baller', 'singer', 'dancer', 'parted', 'suspender'] },
       bannerText: '大BOSS警报：巨无霸黑金鸡王 · 你干嘛～哎呦！',
       quotes: ['你干嘛～哎呦！', '练习时长两年半！', '全员鸡仔给我上！', '哎呦！别打皇冠！']
     }
   };
 
-  // 5 关完整设计：大幅增加鸡的数量，每关都有专属小 Boss，第 4 关出超级大 Boss！
-  const STAGES = [
-    {
-      stage: 1,
-      name: '街头半场热身',
-      hpScale: 0.78,
-      waves: [
-        { count: 24, interval: 0.42, mix: ['zombie', 'baller', 'parted'] },
-        { count: 34, interval: 0.34, mix: ['zombie', 'baller', 'dancer', 'parted'] },
-        { count: 42, interval: 0.28, mix: ['baller', 'singer', 'dancer', 'parted'] },
-        { count: 48, interval: 0.25, mix: ['baller', 'singer', 'dancer', 'suspender'] },
-        { count: 36, interval: 0.28, mix: ['baller', 'parted', 'dancer'], bossType: 'mini_baller' }
-      ],
-      clearRewardGold: 240,
-      clearRewardGems: 35
-    },
-    {
-      stage: 2,
-      name: '地下潮酷球馆',
-      hpScale: 1.15,
-      waves: [
-        { count: 30, interval: 0.38, mix: ['zombie', 'singer', 'baller', 'parted'] },
-        { count: 40, interval: 0.30, mix: ['singer', 'dancer', 'baller', 'suspender'] },
-        { count: 48, interval: 0.25, mix: ['singer', 'dancer', 'parted', 'suspender'] },
-        { count: 54, interval: 0.22, mix: ['singer', 'baller', 'suspender', 'brute'] },
-        { count: 40, interval: 0.26, mix: ['singer', 'dancer', 'suspender'], bossType: 'mini_singer' }
-      ],
-      clearRewardGold: 340,
-      clearRewardGems: 45
-    },
-    {
-      stage: 3,
-      name: '选秀狂欢舞台',
-      hpScale: 1.85,
-      waves: [
-        { count: 36, interval: 0.34, mix: ['dancer', 'baller', 'parted', 'suspender'] },
-        { count: 46, interval: 0.27, mix: ['dancer', 'singer', 'suspender', 'brute'] },
-        { count: 54, interval: 0.23, mix: ['dancer', 'parted', 'suspender', 'singer'] },
-        { count: 60, interval: 0.20, mix: ['dancer', 'baller', 'suspender', 'brute'] },
-        { count: 44, interval: 0.24, mix: ['dancer', 'suspender', 'parted'], bossType: 'mini_dancer' }
-      ],
-      clearRewardGold: 480,
-      clearRewardGems: 65
-    },
-    {
-      stage: 4,
-      name: '万人巨星体育馆（大BOSS）',
-      hpScale: 2.35,
-      waves: [
-        { count: 40, interval: 0.30, mix: ['baller', 'singer', 'dancer', 'parted'] },
-        { count: 50, interval: 0.25, mix: ['parted', 'suspender', 'dancer', 'brute'] },
-        { count: 58, interval: 0.21, mix: ['baller', 'singer', 'suspender', 'brute'] },
-        { count: 64, interval: 0.19, mix: ['parted', 'dancer', 'suspender', 'brute'] },
-        { count: 48, interval: 0.23, mix: ['baller', 'singer', 'dancer', 'suspender'], bossType: 'boss' }
-      ],
-      clearRewardGold: 680,
-      clearRewardGems: 95
-    },
-    {
-      stage: 5,
-      name: '终极巅峰总决赛',
-      hpScale: 3.1,
-      waves: [
-        { count: 44, interval: 0.28, mix: ['parted', 'suspender', 'baller', 'dancer'] },
-        { count: 54, interval: 0.23, mix: ['singer', 'dancer', 'suspender', 'brute'] },
-        { count: 62, interval: 0.19, mix: ['parted', 'baller', 'suspender', 'brute'] },
-        { count: 68, interval: 0.17, mix: ['singer', 'dancer', 'parted', 'suspender'] },
-        { count: 52, interval: 0.21, mix: ['parted', 'suspender', 'baller', 'dancer'], bossType: 'mini_suspender' }
-      ],
-      clearRewardGold: 920,
-      clearRewardGems: 140
-    }
+  // 生成完整 20 关（每 4 关一个超级大 Boss，其余每关轮换特色小 Boss）
+  const STAGE_NAMES = [
+    '街头半场热身',
+    '地下潮酷球馆',
+    '选秀狂欢舞台',
+    '万人巨星体育馆（大BOSS）',
+    '巅峰总决赛预热',
+    '霓虹天台球场',
+    '街舞涂鸦广场',
+    '全明星扣篮圣殿（大BOSS）',
+    '午夜电音球馆',
+    '黄金训练营中心',
+    '王者三分擂台',
+    '世界巡演巨蛋（大BOSS）',
+    '超新星风暴主场',
+    '钢铁篮球要塞',
+    '赛博电音竞技场',
+    '巅峰盛典主舞台（大BOSS）',
+    '极限连胜挑战馆',
+    '传奇中分荣誉殿',
+    '背带裤终极试炼',
+    '宇宙总决赛之巅（终极大BOSS）'
   ];
 
+  const MINI_BOSS_CYCLE = ['mini_baller', 'mini_singer', 'mini_dancer', 'mini_suspender'];
+  const BASE_HP_SCALES = [
+    0.78, 1.15, 1.85, 2.35, 3.05,
+    3.6, 4.2, 4.9, 5.7, 6.6,
+    7.6, 8.8, 10.1, 11.6, 13.3,
+    15.2, 17.4, 19.8, 22.5, 26.0
+  ];
+
+  const STAGES = STAGE_NAMES.map((name, idx) => {
+    const stage = idx + 1;
+    const isMega = stage % 4 === 0;
+    const bossType = isMega ? 'boss' : MINI_BOSS_CYCLE[idx % MINI_BOSS_CYCLE.length];
+    const baseCount = Math.min(58, 24 + idx * 2);
+    const baseInterval = Math.max(0.14, 0.42 - idx * 0.014);
+
+    const mix1 = stage === 1 ? ['zombie', 'baller', 'parted'] : ['baller', 'singer', 'dancer', 'parted'];
+    const mix2 = ['baller', 'singer', 'dancer', 'parted', 'suspender'];
+    const mix3 = ['baller', 'singer', 'dancer', 'parted', 'suspender', 'brute'];
+
+    return {
+      stage,
+      name,
+      isMegaStage: isMega,
+      hpScale: BASE_HP_SCALES[idx],
+      waves: [
+        { count: baseCount, interval: baseInterval, mix: mix1 },
+        { count: baseCount + 10, interval: Math.max(0.13, baseInterval - 0.05), mix: mix2 },
+        { count: baseCount + 18, interval: Math.max(0.12, baseInterval - 0.08), mix: mix2 },
+        { count: baseCount + 24, interval: Math.max(0.11, baseInterval - 0.10), mix: mix3 },
+        { count: baseCount + 12, interval: Math.max(0.12, baseInterval - 0.08), mix: mix3, bossType }
+      ],
+      clearRewardGold: Math.round(240 + idx * 125 + (isMega ? 180 : 0)),
+      clearRewardGems: Math.round(35 + idx * 12 + (isMega ? 30 : 0))
+    };
+  });
+
+  // 20 关长线局外养成上限扩展
   const META_UPGRADES = [
-    { id: 'atk', name: '黄金篮球加压', desc: '全技能与篮球基础伤害 +15% / 级', baseCost: 90, costGrowth: 1.5, maxLevel: 20 },
-    { id: 'hp', name: '防线舞台护栏', desc: '舞台防线最大耐久 +20% / 级', baseCost: 80, costGrowth: 1.45, maxLevel: 20 },
-    { id: 'crit', name: '墨镜精准锁头', desc: '初始暴击率 +5% / 级', baseCost: 120, costGrowth: 1.55, maxLevel: 10 },
-    { id: 'cd', name: '电音节拍加速', desc: '主动技能冷却缩减 -5% / 级', baseCost: 130, costGrowth: 1.6, maxLevel: 10 }
+    { id: 'atk', name: '黄金篮球加压', desc: '全技能与篮球基础伤害 +18% / 级', baseCost: 90, costGrowth: 1.38, maxLevel: 40 },
+    { id: 'hp', name: '防线舞台护栏', desc: '舞台防线最大耐久 +22% / 级', baseCost: 80, costGrowth: 1.36, maxLevel: 40 },
+    { id: 'crit', name: '墨镜精准锁头', desc: '初始暴击率 +5% / 级', baseCost: 120, costGrowth: 1.45, maxLevel: 14 },
+    { id: 'cd', name: '电音节拍加速', desc: '主动技能冷却缩减 -4% / 级', baseCost: 130, costGrowth: 1.48, maxLevel: 12 }
   ];
 
   const MONETIZATION = {

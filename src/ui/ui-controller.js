@@ -62,6 +62,11 @@
         btnRetreat: $('btn-retreat'),
         xpFill: $('xp-fill'),
         xpLabel: $('xp-label'),
+        bossHpHud: $('boss-hp-hud'),
+        bossHpName: $('boss-hp-name'),
+        bossStatusTag: $('boss-status-tag'),
+        bossHpFill: $('boss-hp-fill'),
+        bossHpVal: $('boss-hp-val'),
         comboBadge: $('combo-badge'),
         bossBanner: $('boss-banner'),
         wallHpFill: $('wall-hp-fill'),
@@ -326,7 +331,7 @@
       const pos = this.scene3d.projectToScreen(payload.x, 1.8, payload.z);
       const node = document.createElement('div');
       node.className = 'dmg-pop' + (payload.isCrit ? ' crit' : '') + (payload.kind ? ' ' + payload.kind : '');
-      node.textContent = payload.isCrit ? `${payload.amount}!` : `${payload.amount}`;
+      node.textContent = payload.text ? payload.text : (payload.isCrit ? `${payload.amount}!` : `${payload.amount}`);
       node.style.left = `${pos.x + (Math.random() - 0.5) * 18}px`;
       node.style.top = `${pos.y}px`;
       this.el.damageLayer.appendChild(node);
@@ -377,6 +382,27 @@
       const xpPct = Math.min(100, (this.sim.xp / Math.max(1, this.sim.xpToNext)) * 100);
       this.el.xpFill.style.width = `${xpPct}%`;
       this.el.xpLabel.textContent = `LV.${this.sim.level} 火力进化`;
+
+      // 顶部 Boss 专属大血条 & 金身无敌状态徽章
+      const activeBoss = this.sim.enemies.find((e) => e.isBoss && e.hp > 0);
+      if (activeBoss && this.el.bossHpHud) {
+        this.el.bossHpHud.classList.add('show');
+        this.el.bossHpName.textContent = `${activeBoss.isMegaBoss ? '大BOSS' : '小BOSS'} · ${activeBoss.name}`;
+        const bPct = Math.max(0, Math.min(100, (activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100));
+        this.el.bossHpFill.style.width = `${bPct}%`;
+        this.el.bossHpVal.textContent = `${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`;
+        if (activeBoss.invulnTimer > 0) {
+          this.el.bossStatusTag.textContent = `金身无敌 ${activeBoss.invulnTimer.toFixed(1)}s`;
+          this.el.bossStatusTag.classList.add('show');
+        } else if (activeBoss.rageTimer > 0) {
+          this.el.bossStatusTag.textContent = '狂暴加速中';
+          this.el.bossStatusTag.classList.add('show');
+        } else {
+          this.el.bossStatusTag.classList.remove('show');
+        }
+      } else if (this.el.bossHpHud) {
+        this.el.bossHpHud.classList.remove('show');
+      }
 
       if (this.sim.combo >= 5) {
         this.el.comboBadge.textContent = `${this.sim.combo} 连杀`;

@@ -179,6 +179,12 @@
         isBoss: !!tpl.isBoss,
         isMiniBoss: !!tpl.isMiniBoss,
         isMegaBoss: !!tpl.isMegaBoss,
+        bossSkills: tpl.bossSkills || null,
+        invulnTimer: 0,
+        invulnCd: tpl.bossSkills ? tpl.bossSkills.invulnCd * 0.65 : 0,
+        summonCd: tpl.bossSkills ? tpl.bossSkills.summonCd * 0.55 : 0,
+        rageTriggered: false,
+        rageTimer: 0,
         quotes: tpl.quotes || null,
         activeQuote: tpl.quotes ? tpl.quotes[0] : null,
         quoteTimer: tpl.quotes ? 2.8 : 0,
@@ -244,6 +250,21 @@
     _damageEnemy(e, amount, opts) {
       if (!e || e.hp <= 0) return;
       opts = opts || {};
+
+      // Boss 无敌金身护盾期间免疫一切伤害，弹出醒目「无敌」提示！
+      if (e.invulnTimer > 0) {
+        if (this.rng() < 0.35) {
+          this.pushEvent('damage_number', {
+            x: e.x,
+            z: e.z,
+            text: '无敌!',
+            isCrit: false,
+            kind: 'immune'
+          });
+        }
+        return;
+      }
+
       const isCrit = opts.canCrit !== false && this.rng() < this.gun.critChance;
       const finalDmg = amount * (isCrit ? this.gun.critMult : 1);
       e.hp -= finalDmg;
@@ -269,6 +290,45 @@
       }
     }
 
+    _spawnBossMinions(boss, count) {
+      const pool = (boss.bossSkills && boss.bossSkills.summonPool) || ['baller', 'parted'];
+      for (let k = 0; k < count; k++) {
+        const typeId = pool[Math.floor(this.rng() * pool.length)];
+        const tpl = Config.ENEMIES[typeId] || Config.ENEMIES.zombie;
+        const hp = Math.round(tpl.hp * this.stageConfig.hpScale * (0.9 + this.waveIndex * 0.18));
+        const offsetX = ((k / Math.max(1, count - 1)) * 2 - 1) * 3.6 + (this.rng() - 0.5) * 0.6;
+        const mx = Math.max(-5.2, Math.min(5.2, boss.x + offsetX));
+        const mz = Math.max(-24, Math.min(-2, boss.z + 1.2 + this.rng() * 1.2));
+        this.enemies.push({
+          uid: this._seq++,
+          typeId,
+          spriteKey: tpl.spriteKey || typeId,
+          name: tpl.name,
+          x: mx,
+          baseX: mx,
+          z: mz,
+          hp,
+          maxHp: hp,
+          speed: tpl.speed * 1.08,
+          damage: tpl.damage,
+          xp: Math.round(tpl.xp * 0.5),
+          radius: tpl.radius,
+          color: tpl.color,
+          scale: tpl.scale * 0.92,
+          zigzag: !!tpl.zigzag,
+          isBoss: false,
+          invulnTimer: 0,
+          slowTimer: 0,
+          slowFactor: 0,
+          freezeTimer: 0,
+          burnTimer: 0,
+          burnDps: 0,
+          hitFlash: 0
+        });
+      }
+      this.pushEvent('boss_summon', { x: boss.x, z: boss.z, count });
+    }
+
     _fireMainGunVolley(target) {
       const originX = 0;
       const originZ = 2.2;
@@ -277,6 +337,15 @@
 
       const count = this.gun.multishot;
       const dmg = this.gun.baseDamage * this.gun.damageMult * (count > 1 ? 0.88 : 1.0);
+      // 根据当前词条组合动态决定主炮特效球视觉阶位！
+      let ballStyle = 'normal';
+      const hasFire = this.gun.explosiveRadius > 0;
+      const hasPierce = this.gun.pierce > 0;
+      const hasSplit = this.gun.splitCount > 0;
+      if (hasFire && (hasPierce || hasSplit)) ballStyle = 'supernova';
+      else if (hasSplit) ballStyle = 'gold_split';
+      else if (hasFire) ballStyle = 'magma';
+      else if (hasPierce) ballStyle = 'plasma';
 
       for (let i = 0; i < count; i++) {
         const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 0.11;
@@ -284,6 +353,7 @@
         this.projectiles.push({
           uid: this._seq++,
           kind: 'bullet',
+          ballStyle,
           x: originX + Math.sin(ang) * 0.6,
           z: originZ + Math.cos(ang) * 0.6,
           vx: Math.sin(ang) * 34,
@@ -747,7 +817,43 @@
           }
         }
 
-        e.z += e.speed * (1 - e.slowFactor) * dt;
+        // Boss 专属技能：金身无敌护盾 + 召唤小弟 + 残血狂暴
+        if (e.isBoss && e.bossSkills) {
+          if (e.invulnTimer > 0) {
+            e.invulnTimer = Math.max(0, e.invulnTimer - dt);
+          } else {
+            e.invulnCd -= dt;
+            if (e.invulnCd <= 0 && e.z > -22) {
+              e.invulnTimer = e.bossSkills.invulnDur;
+              e.invulnCd = e.bossSkills.invulnCd;
+              e.activeQuote = '金身无敌！你干嘛～';
+              e.quoteTimer = e.invulnTimer + 0.5;
+              this.pushEvent('boss_invuln', { x: e.x, z: e.z, name: e.name });
+            }
+          }
+
+          e.summonCd -= dt;
+          if (e.summonCd <= 0 && e.z > -23 && this.enemies.length < 48) {
+            e.summonCd = e.bossSkills.summonCd;
+            e.activeQuote = '兄弟们给我上！';
+            e.quoteTimer = 2.6;
+            this._spawnBossMinions(e, e.bossSkills.summonCount);
+          }
+
+          if (e.isMegaBoss && !e.rageTriggered && e.hp / e.maxHp <= 0.42) {
+            e.rageTriggered = true;
+            e.rageTimer = 4.5;
+            e.invulnTimer = Math.max(e.invulnTimer, 2.2);
+            e.activeQuote = '终极狂暴！全员冲锋！';
+            e.quoteTimer = 3.2;
+            this._spawnBossMinions(e, 6);
+            this.pushEvent('boss_rage', { x: e.x, z: e.z, name: e.name });
+          }
+          if (e.rageTimer > 0) e.rageTimer = Math.max(0, e.rageTimer - dt);
+        }
+
+        const rageBoost = e.rageTimer > 0 ? 1.45 : 1.0;
+        e.z += e.speed * rageBoost * (1 - e.slowFactor) * dt;
         // 跳的鸡 & 舞王小Boss：蛇皮 S 型舞步走位！
         if (e.zigzag) {
           e.x = Math.max(-5.4, Math.min(5.4, e.baseX + Math.sin(this.runTime * 4.2 + e.uid) * 1.4));

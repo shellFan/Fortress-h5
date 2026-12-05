@@ -91,6 +91,7 @@ body {
 .dmg-pop.frost { color: #38bdf8; }
 .dmg-pop.laser { color: #e879f9; }
 .dmg-pop.lightning { color: #60a5fa; }
+.dmg-pop.immune { color: #fef08a; font-size: 16px; text-shadow: 0 2px 4px #78350f, 0 0 8px #facc15; }
 
 @keyframes dmgFloat {
   0% { opacity: 1; transform: translate(-50%, -40%) scale(0.8); }
@@ -892,4 +893,71 @@ body {
   grid-template-columns: 2fr 3fr;
   gap: 10px;
 }
+
+/* 顶部红金 Boss 专属大血条 */
+.boss-hp-hud {
+  display: none;
+  margin-top: 7px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(69, 10, 10, 0.92), rgba(24, 10, 18, 0.92));
+  border: 1.5px solid rgba(250, 204, 21, 0.72);
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45);
+}
+
+.boss-hp-hud.show {
+  display: block;
+}
+
+.boss-hp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fef08a;
+  margin-bottom: 4px;
+}
+
+.boss-status-tag {
+  display: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #fef08a);
+  color: #451a03;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.boss-status-tag.show {
+  display: inline-block;
+}
+
+.boss-hp-track {
+  height: 13px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.9);
+  overflow: hidden;
+  position: relative;
+}
+
+.boss-hp-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #dc2626, #f97316, #facc15);
+  transition: width 0.12s linear;
+}
+
+.boss-hp-val {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+
 

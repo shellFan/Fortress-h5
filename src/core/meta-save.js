@@ -73,10 +73,10 @@
     getBonuses() {
       const u = this.data.upgrades;
       return {
-        atkMult: 1 + (u.atk || 0) * 0.15 + (this.data.starterBuff ? 0.2 : 0),
-        hpMult: 1 + (u.hp || 0) * 0.20,
+        atkMult: 1 + (u.atk || 0) * 0.18 + (this.data.starterBuff ? 0.2 : 0),
+        hpMult: 1 + (u.hp || 0) * 0.22,
         critBonus: (u.crit || 0) * 0.05,
-        cdMult: Math.max(0.5, 1 - (u.cd || 0) * 0.05)
+        cdMult: Math.max(0.45, 1 - (u.cd || 0) * 0.04)
       };
     }
 

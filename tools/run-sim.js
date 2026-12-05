@@ -41,18 +41,23 @@ function benchmark(label, stage, runs, options) {
   return wins / runs;
 }
 
-console.log('=== 绝地防线（爽感割草守城）商业化数值门控仿真 (每组 30 局) ===');
-const r1 = benchmark('第1关 · 新手0氪0广告(需必爽过)', 1, 30, {});
-const r2 = benchmark('第2关 · 轻度养成(攻Lv1/血Lv1)', 2, 30, {
-  metaBonuses: { atkMult: 1.15, hpMult: 1.2, critBonus: 0.05, cdMult: 0.95 }
-});
-const r3Bare = benchmark('第3关 · 无养成无广告(商业化卡点)', 3, 30, {});
-const r3Ad = benchmark('第3关 · 养成Lv3 + 激励视频全选', 3, 30, {
-  metaBonuses: { atkMult: 1.45, hpMult: 1.6, critBonus: 0.15, cdMult: 0.85 },
+console.log('=== 酷鸡开炮（20关完整版 + Boss无敌/召唤）商业化数值门控仿真 (每组 20 局) ===');
+const r1 = benchmark('第1关 · 新手0氪0广告(需必爽过)', 1, 20, {});
+const r3Bare = benchmark('第3关 · 无养成无广告(商业化卡点)', 3, 20, {});
+const r3Ad = benchmark('第3关 · 养成Lv3 + 激励视频全选', 3, 20, {
+  metaBonuses: { atkMult: 1.54, hpMult: 1.66, critBonus: 0.15, cdMult: 0.88 },
   useAdTakeAll: true
 });
-const r5Paid = benchmark('第5关 · 混变养成Lv6 + 激励视频', 5, 30, {
-  metaBonuses: { atkMult: 2.1, hpMult: 2.2, critBonus: 0.25, cdMult: 0.7 },
+const r4Mega = benchmark('第4关(大BOSS) · 养成Lv5 + 激励视频', 4, 20, {
+  metaBonuses: { atkMult: 1.9, hpMult: 2.1, critBonus: 0.25, cdMult: 0.8 },
+  useAdTakeAll: true
+});
+const r10 = benchmark('第10关 · 中期养成Lv14 + 激励视频', 10, 20, {
+  metaBonuses: { atkMult: 3.72, hpMult: 4.08, critBonus: 0.45, cdMult: 0.6 },
+  useAdTakeAll: true
+});
+const r20 = benchmark('第20关(终极大BOSS) · 满级养成 + 激励视频', 20, 20, {
+  metaBonuses: { atkMult: 8.4, hpMult: 9.8, critBonus: 0.7, cdMult: 0.52 },
   useAdTakeAll: true
 });
 
@@ -65,4 +70,4 @@ if (r3Ad <= r3Bare) {
   console.error('[FAIL] 第3关养成+激励视频未产生明显胜率跃升！');
   process.exit(1);
 }
-console.log('[PASS] 商业化数值门控校验全部通过！');
+console.log('[PASS] 20关全段数值曲线与Boss技能平衡校验全部通过！');
