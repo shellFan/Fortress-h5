@@ -1011,11 +1011,15 @@ body {
 .sheet-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 6px;
   background: rgba(9, 14, 24, 0.72);
   padding: 4px;
   border-radius: 11px;
   border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sheet-tabs.sheet-tabs-3 {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .sheet-tab {

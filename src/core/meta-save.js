@@ -23,6 +23,7 @@
       purchasedPacks: {},
       unlockedBalls: ['classic'],
       equippedBall: 'classic',
+      skillWorkshop: {}, // { skillId: level (>=1 表示已永久解锁) }
       upgrades: { atk: 0, turret: 0, hp: 0, car: 0, crit: 0, cd: 0 },
       stats: { totalKills: 0, totalRuns: 0, adsWatched: 0 }
     };
@@ -46,6 +47,7 @@
             this.data.unlockedBalls = ['classic'];
           }
           if (!this.data.equippedBall) this.data.equippedBall = 'classic';
+          this.data.skillWorkshop = parsed.skillWorkshop || {};
         } catch (_) {}
       }
 
@@ -70,7 +72,37 @@
       if (!def) return Infinity;
       const lv = this.data.upgrades[upgradeId] || 0;
       if (lv >= def.maxLevel) return Infinity;
-      return Math.round(def.baseCost * Math.pow(def.costGrowth, lv));
+      // 平滑线性 + 轻二次经济曲线（告别指数爆炸）
+      const step = def.stepCost || 25;
+      const quad = def.quadCost || 0.8;
+      return Math.round(def.baseCost + lv * step + lv * lv * quad);
+    }
+
+    getSkillWorkshopCost(skillId) {
+      const def = (Config.SKILL_WORKSHOP || []).find((s) => s.id === skillId);
+      if (!def) return Infinity;
+      const lv = this.data.skillWorkshop[skillId] || 0;
+      if (lv === 0) return def.unlockCost;
+      if (lv >= def.maxLevel) return Infinity;
+      return Math.round(def.baseUpCost + (lv - 1) * def.stepCost + (lv - 1) * (lv - 1) * 1.6);
+    }
+
+    unlockOrUpgradeSkill(skillId, viaAd) {
+      const def = (Config.SKILL_WORKSHOP || []).find((s) => s.id === skillId);
+      if (!def) return { ok: false, reason: 'not_found' };
+      const lv = this.data.skillWorkshop[skillId] || 0;
+      if (lv >= def.maxLevel) return { ok: false, reason: 'max_level' };
+      if (lv === 0 && def.unlockType === 'ad' && !viaAd) {
+        return { ok: false, reason: 'need_ad' };
+      }
+      const cost = this.getSkillWorkshopCost(skillId);
+      if (!(lv === 0 && viaAd)) {
+        if (this.data.gold < cost) return { ok: false, reason: 'no_gold' };
+        this.data.gold -= cost;
+      }
+      this.data.skillWorkshop[skillId] = lv + 1;
+      this.save();
+      return { ok: true, level: lv + 1, unlocked: lv === 0 };
     }
 
     buyUpgrade(upgradeId) {
@@ -134,6 +166,7 @@
         hpMult: 1 + hpLv * 0.28,
         wallTier,
         ballSkin: ball,
+        skillWorkshop: Object.assign({}, this.data.skillWorkshop || {}),
         turretLv,
         turretTier,
         carLv,

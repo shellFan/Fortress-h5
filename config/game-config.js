@@ -254,14 +254,88 @@
     }
   ];
 
-  // 局外 6 大核心战力养成（2列×3行精装展示，各配专属图标）
+  // 独立「技能工坊」：4 个金币购买解锁 + 1 个看广告永久解锁，均可金币升级，伤害直接叠加当前战球总伤害！
+  const SKILL_WORKSHOP = [
+    {
+      id: 'thermo',
+      name: '烈焰灌篮弹',
+      unlockType: 'gold',
+      unlockCost: 400,
+      baseUpCost: 120,
+      stepCost: 55,
+      maxLevel: 20,
+      rarity: 'purple',
+      badge: '范围爆破',
+      ballCoeffBase: 2.6,
+      ballCoeffPerLv: 0.35,
+      desc: '开局自带！重型火焰灌篮砸场，伤害 = 球伤 × 倍率'
+    },
+    {
+      id: 'frost',
+      name: '极寒冰风暴',
+      unlockType: 'gold',
+      unlockCost: 600,
+      baseUpCost: 130,
+      stepCost: 60,
+      maxLevel: 20,
+      rarity: 'blue',
+      badge: '冻结控场',
+      ballCoeffBase: 1.8,
+      ballCoeffPerLv: 0.25,
+      desc: '开局自带！范围冰暴冻结鸡海，伤害 = 球伤 × 倍率'
+    },
+    {
+      id: 'lightning',
+      name: '电音连锁闪电',
+      unlockType: 'gold',
+      unlockCost: 800,
+      baseUpCost: 140,
+      stepCost: 65,
+      maxLevel: 20,
+      rarity: 'blue',
+      badge: '高频弹射',
+      ballCoeffBase: 2.1,
+      ballCoeffPerLv: 0.28,
+      desc: '开局自带！高压雷电连续跳跃，伤害 = 球伤 × 倍率'
+    },
+    {
+      id: 'car',
+      name: '潮车全线漂移',
+      unlockType: 'gold',
+      unlockCost: 1000,
+      baseUpCost: 160,
+      stepCost: 75,
+      maxLevel: 20,
+      rarity: 'purple',
+      badge: '碾压清屏',
+      ballCoeffBase: 3.2,
+      ballCoeffPerLv: 0.42,
+      desc: '开局自带！涂鸦战车冲锋撞飞，伤害 = 球伤 × 倍率'
+    },
+    {
+      id: 'laser',
+      name: '聚光镭射炮',
+      unlockType: 'ad',
+      unlockCost: 0,
+      baseUpCost: 150,
+      stepCost: 70,
+      maxLevel: 20,
+      rarity: 'gold',
+      badge: '广告限定 · 传说',
+      ballCoeffBase: 3.6,
+      ballCoeffPerLv: 0.48,
+      desc: '看 1 次广告永久解锁！高能纵深紫光，伤害 = 球伤 × 倍率'
+    }
+  ];
+
+  // 局外 6 大核心战力养成（平滑线性+轻二次金币曲线：Lv.25 仅需 ~1100 金，彻底告别指数爆炸！）
   const META_UPGRADES = [
-    { id: 'atk', icon: 'gun', name: '黄金篮球加压', short: '伤害 +22%/级', desc: '全技能与主炮基础伤害大幅提升', baseCost: 90, costGrowth: 1.24, maxLevel: 60 },
-    { id: 'turret', icon: 'turret', name: '左右侧翼炮塔', short: 'Lv.1/5/12/22进化', desc: '防线两侧部署自动索敌双管炮台', baseCost: 130, costGrowth: 1.26, maxLevel: 40 },
-    { id: 'hp', icon: 'wall', name: '城墙防线进化', short: '耐久 +28%/级', desc: '5/12/22/35级解锁电网/烈焰/护盾/圣殿墙', baseCost: 80, costGrowth: 1.22, maxLevel: 60 },
-    { id: 'car', icon: 'car', name: '战车引擎改装', short: 'Lv.3开局送车', desc: '战车伤害 +30%/级，Lv.8/16进化烈焰/紫金车', baseCost: 110, costGrowth: 1.25, maxLevel: 40 },
-    { id: 'crit', icon: 'crit', name: '墨镜精准锁头', short: '暴击 +5%/级', desc: '提升全军暴击几率，黄字暴击满屏炸裂', baseCost: 120, costGrowth: 1.38, maxLevel: 15 },
-    { id: 'cd', icon: 'cd', name: '电音节拍加速', short: '冷却 -4%/级', desc: '大幅缩短温压弹/冰暴/战车/雷电冷却', baseCost: 130, costGrowth: 1.42, maxLevel: 14 }
+    { id: 'atk', icon: 'gun', name: '黄金篮球加压', short: '伤害 +20%/级', desc: '全技能与主炮基础伤害大幅提升', baseCost: 60, stepCost: 24, quadCost: 0.8, maxLevel: 60 },
+    { id: 'turret', icon: 'turret', name: '左右侧翼炮塔', short: 'Lv.1/5/12/22进化', desc: '防线两侧部署自动索敌双管炮台', baseCost: 90, stepCost: 32, quadCost: 1.0, maxLevel: 40 },
+    { id: 'hp', icon: 'wall', name: '城墙防线进化', short: '耐久 +28%/级', desc: '5/12/22/35级解锁电网/烈焰/护盾/圣殿墙', baseCost: 55, stepCost: 22, quadCost: 0.7, maxLevel: 60 },
+    { id: 'car', icon: 'car', name: '战车引擎改装', short: 'Lv.8/16进化战车', desc: '战车伤害 +28%/级，Lv.8/16进化烈焰/紫金车', baseCost: 85, stepCost: 30, quadCost: 0.9, maxLevel: 40 },
+    { id: 'crit', icon: 'crit', name: '墨镜精准锁头', short: '暴击 +5%/级', desc: '提升全军暴击几率，黄字暴击满屏炸裂', baseCost: 80, stepCost: 45, quadCost: 2.0, maxLevel: 15 },
+    { id: 'cd', icon: 'cd', name: '电音节拍加速', short: '冷却 -4%/级', desc: '大幅缩短温压弹/冰暴/战车/雷电冷却', baseCost: 90, stepCost: 50, quadCost: 2.2, maxLevel: 14 }
   ];
 
   const MONETIZATION = {
@@ -270,7 +344,8 @@
       take_all_skill: { label: '我全都要', rewardDesc: '一次性获得全部 3 张强化卡牌' },
       revive_nuke: { label: '巨型金球清屏复活', rewardDesc: '天降巨型金篮球清空全场并恢复 75% 耐久' },
       double_reward: { label: '双倍结算奖励', rewardDesc: '本局金币与钻石收益翻倍' },
-      unlock_supernova_ball: { label: '解锁紫金超新星霸主球', rewardDesc: '永久获得传说级紫金超新星攻击特效球' }
+      unlock_supernova_ball: { label: '解锁紫金超新星霸主球', rewardDesc: '永久获得传说级紫金超新星攻击特效球' },
+      unlock_laser_skill: { label: '解锁聚光镭射炮技能', rewardDesc: '永久解锁传说级聚光镭射炮，开局自带且伤害叠加球伤' }
     },
     iapPacks: [
       { id: 'ad_free_card', name: '终身免广告特权卡', priceCNY: 30, badge: '最热销', desc: '永久跳过全部激励视频，所有福利一键秒领 + 赠 300 钻石', rewards: { adFree: true, gems: 300, gold: 600 } },
@@ -279,5 +354,5 @@
     ]
   };
 
-  return { BASE_WALL_HP: 360, SKILLS, UPGRADE_CARDS, ENEMIES, STAGES, BALL_SKINS, META_UPGRADES, MONETIZATION };
+  return { BASE_WALL_HP: 360, SKILLS, UPGRADE_CARDS, ENEMIES, STAGES, BALL_SKINS, SKILL_WORKSHOP, META_UPGRADES, MONETIZATION };
 });

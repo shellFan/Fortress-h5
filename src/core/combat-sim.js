@@ -73,14 +73,16 @@
       // 主动全屏大招能量（满 100 可手动释放空袭轰炸）
       this.ultCharge = 45;
 
-      // 技能等级（战车改装 >= Lv.3 开局直接送战车！）
+      // 技能等级（技能工坊已解锁的技能开局直接自带！）
+      const sw = this.metaBonuses.skillWorkshop || {};
+      this.skillWorkshopLevels = sw;
       this.skillLevels = {
         gun: 1,
-        thermo: 0,
-        frost: 0,
-        laser: 0,
-        car: this.metaBonuses.startWithCar ? 1 : 0,
-        lightning: 0
+        thermo: sw.thermo > 0 ? 1 : 0,
+        frost: sw.frost > 0 ? 1 : 0,
+        laser: sw.laser > 0 ? 1 : 0,
+        car: (sw.car > 0 || this.metaBonuses.startWithCar) ? 1 : 0,
+        lightning: sw.lightning > 0 ? 1 : 0
       };
 
       // 主枪属性（继承「战球工坊」当前装备的专属战球加成与特效！）
@@ -410,9 +412,22 @@
       this.pushEvent('gun_fire', { angle: baseAngle });
     }
 
+    // 统一计算当前「战球总伤害」（主炮基础 × 局外攻击 × 战球加成 × 局内伤害倍率），所有技能伤害均在此基础上叠加！
+    getBallDamage() {
+      return this.gun.baseDamage * this.gun.damageMult;
+    }
+
+    getWorkshopCoeff(skillId) {
+      const def = (Config.SKILL_WORKSHOP || []).find((s) => s.id === skillId);
+      const wLv = (this.skillWorkshopLevels && this.skillWorkshopLevels[skillId]) || 0;
+      const base = def ? def.ballCoeffBase : 2.2;
+      const perLv = def ? def.ballCoeffPerLv : 0.3;
+      return base + Math.max(0, wLv - 1) * perLv;
+    }
+
     _castThermo(target) {
       const def = Config.SKILLS.thermo;
-      const dmg = def.damage * this.metaBonuses.atkMult * this.skillMods.thermoDmg;
+      const dmg = this.getBallDamage() * this.getWorkshopCoeff('thermo') * this.skillMods.thermoDmg;
       const radius = def.radius * (1 + (this.skillLevels.thermo - 1) * 0.16);
       const count = this.skillMods.thermoCount;
       for (let i = 0; i < count; i++) {
@@ -430,7 +445,7 @@
           targetZ: tz,
           damage: dmg,
           radius,
-          burnDps: def.burnDps * this.metaBonuses.atkMult,
+          burnDps: dmg * 0.32,
           color: def.hex,
           hitIds: new Set(),
           life: 1.8
@@ -441,7 +456,7 @@
 
     _castFrost(target) {
       const def = Config.SKILLS.frost;
-      const dmg = def.damage * this.metaBonuses.atkMult * this.skillMods.frostDmg;
+      const dmg = this.getBallDamage() * this.getWorkshopCoeff('frost') * this.skillMods.frostDmg;
       const radius = def.radius * (1 + (this.skillLevels.frost - 1) * 0.18);
       for (const e of this.enemies) {
         if (e.hp <= 0) continue;
@@ -467,7 +482,7 @@
 
     _castLaser(target) {
       const def = Config.SKILLS.laser;
-      const dmg = def.damage * this.metaBonuses.atkMult * this.skillMods.laserDmg;
+      const dmg = this.getBallDamage() * this.getWorkshopCoeff('laser') * this.skillMods.laserDmg;
       const count = this.skillMods.laserCount;
       for (let i = 0; i < count; i++) {
         const beamX = i === 0 ? target.x : (this.rng() * 2 - 1) * 4.5;
@@ -492,8 +507,8 @@
       );
       const tierMult = carTier === 3 ? 1.55 : carTier === 2 ? 1.25 : 1.0;
       const dmg =
-        def.damage *
-        this.metaBonuses.atkMult *
+        this.getBallDamage() *
+        this.getWorkshopCoeff('car') *
         (this.metaBonuses.carDmgMult || 1) *
         this.skillMods.carDmg *
         tierMult;
@@ -518,7 +533,7 @@
 
     _castLightning(target) {
       const def = Config.SKILLS.lightning;
-      const dmg = def.damage * this.metaBonuses.atkMult * this.skillMods.lightningDmg;
+      const dmg = this.getBallDamage() * this.getWorkshopCoeff('lightning') * this.skillMods.lightningDmg;
       const hitList = [target];
       this._damageEnemy(target, dmg, { kind: 'lightning' });
       let cur = target;

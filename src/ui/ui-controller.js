@@ -65,7 +65,9 @@
         btnMute: $('btn-mute'),
         tabUpgrades: $('tab-upgrades'),
         tabBalls: $('tab-balls'),
+        tabSkills: $('tab-skills'),
         ballList: $('ball-list'),
+        skillWorkshopList: $('skill-workshop-list'),
         battleHud: $('battle-hud'),
         hudWave: $('hud-wave'),
         hudKills: $('hud-kills'),
@@ -307,6 +309,9 @@
       }
       if (this.el.tabBalls) {
         this.el.tabBalls.onclick = () => this.openArmoryTab('balls');
+      }
+      if (this.el.tabSkills) {
+        this.el.tabSkills.onclick = () => this.openArmoryTab('skills');
       }
       this.el.btnCloseTech.onclick = () => {
         this.el.techOverlay.classList.remove('show');
@@ -637,13 +642,87 @@
     openArmoryTab(tab) {
       this._armoryTab = tab || 'upgrades';
       const isUp = this._armoryTab === 'upgrades';
+      const isBall = this._armoryTab === 'balls';
+      const isSkill = this._armoryTab === 'skills';
       if (this.el.tabUpgrades) this.el.tabUpgrades.classList.toggle('active', isUp);
-      if (this.el.tabBalls) this.el.tabBalls.classList.toggle('active', !isUp);
+      if (this.el.tabBalls) this.el.tabBalls.classList.toggle('active', isBall);
+      if (this.el.tabSkills) this.el.tabSkills.classList.toggle('active', isSkill);
       this.el.techList.style.display = isUp ? 'grid' : 'none';
-      if (this.el.ballList) this.el.ballList.style.display = isUp ? 'none' : 'flex';
+      if (this.el.ballList) this.el.ballList.style.display = isBall ? 'flex' : 'none';
+      if (this.el.skillWorkshopList) this.el.skillWorkshopList.style.display = isSkill ? 'flex' : 'none';
       if (isUp) this.renderTechModal();
-      else this.renderBallWorkshop();
+      else if (isBall) this.renderBallWorkshop();
+      else this.renderSkillWorkshop();
       this.el.techOverlay.classList.add('show');
+    }
+
+    renderSkillWorkshop() {
+      const Config = root.IronBastion.Config;
+      const Bridge = root.IronBastion.Bridge;
+      const Icons = root.IronBastion.Icons;
+      this.el.techGoldLabel.textContent = `${this.meta.data.gold}`;
+      const list = this.el.skillWorkshopList;
+      if (!list) return;
+      list.innerHTML = '';
+
+      const bonuses = this.meta.getBonuses();
+      const curBallDmg = Math.round(30 * bonuses.atkMult);
+
+      for (const sk of Config.SKILL_WORKSHOP) {
+        const lv = (this.meta.data.skillWorkshop && this.meta.data.skillWorkshop[sk.id]) || 0;
+        const unlocked = lv > 0;
+        const cost = this.meta.getSkillWorkshopCost(sk.id);
+        const coeff = sk.ballCoeffBase + Math.max(0, lv - 1) * sk.ballCoeffPerLv;
+        const actualDmg = Math.round(curBallDmg * coeff);
+
+        const card = document.createElement('div');
+        card.className = `ball-card rarity-${sk.rarity}${unlocked ? ' equipped' : ''}`;
+
+        let btnHtml = '';
+        if (lv >= sk.maxLevel) {
+          btnHtml = `<button class="g-btn secondary" style="height:36px;padding:0 12px;opacity:0.75;">已满级</button>`;
+        } else if (!unlocked && sk.unlockType === 'ad') {
+          btnHtml = `<button class="g-btn ad" style="height:36px;padding:0 10px;"><span class="svg-ico" style="width:15px;height:15px;">${Icons.ad}</span><span>看广告解锁</span></button>`;
+        } else if (!unlocked) {
+          btnHtml = `<button class="g-btn primary" style="height:36px;padding:0 12px;">${cost} 金解锁</button>`;
+        } else {
+          btnHtml = `<button class="g-btn primary" style="height:36px;padding:0 12px;">${cost} 金升级</button>`;
+        }
+
+        card.innerHTML = `
+          <div class="up-icon-box" style="width:52px;height:52px;border-radius:12px;"><span class="svg-ico" style="width:32px;height:32px;">${Icons[sk.id] || Icons.tech}</span></div>
+          <div class="ball-info">
+            <div class="ball-title-row">
+              <span class="ball-name">${sk.name}</span>
+              <span class="ball-badge">${unlocked ? 'Lv.' + lv + '/' + sk.maxLevel : sk.badge}</span>
+            </div>
+            <div class="ball-stat">球伤(${curBallDmg}) × ${coeff.toFixed(2)} = ${actualDmg} 伤害</div>
+            <div class="ball-desc">${sk.desc}</div>
+          </div>
+          ${btnHtml}
+        `;
+
+        card.querySelector('button').onclick = () => {
+          if (lv >= sk.maxLevel) return;
+          if (!unlocked && sk.unlockType === 'ad') {
+            Bridge.showRewardedAd('unlock_laser_skill', this.meta.data.adFree, () => {
+              this.meta.unlockOrUpgradeSkill(sk.id, true);
+              this.toast(`已永久解锁技能：【${sk.name}】！开局自带！`);
+              this.renderSkillWorkshop();
+            });
+            return;
+          }
+          const res = this.meta.unlockOrUpgradeSkill(sk.id, false);
+          if (res.ok) {
+            this.toast(res.unlocked ? `已解锁技能：【${sk.name}】！` : `升级成功：${sk.name} Lv.${res.level}`);
+            this.renderSkillWorkshop();
+            this.renderHome();
+          } else {
+            this.toast(`金币不足，需要 ${cost} 金币`);
+          }
+        };
+        list.appendChild(card);
+      }
     }
 
     renderTechModal() {
