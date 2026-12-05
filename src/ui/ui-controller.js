@@ -192,14 +192,20 @@
       this.el.btnStagePrev.onclick = () => {
         if (this.meta.data.selectedStage > 1) {
           this.meta.data.selectedStage -= 1;
-          this.meta.save();
-          this.renderHome();
+        } else {
+          this.meta.data.selectedStage = this.meta.data.highestStage;
         }
+        this.meta.save();
+        this.renderHome();
       };
 
       this.el.btnStageNext.onclick = () => {
         if (this.meta.data.selectedStage < this.meta.data.highestStage) {
           this.meta.data.selectedStage += 1;
+          this.meta.save();
+          this.renderHome();
+        } else if (this.meta.data.highestStage === root.IronBastion.Config.STAGES.length) {
+          this.meta.data.selectedStage = 1;
           this.meta.save();
           this.renderHome();
         } else {

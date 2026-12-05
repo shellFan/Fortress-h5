@@ -36,17 +36,27 @@
 
     load() {
       const raw = Bridge.storageGet(SAVE_KEY);
-      if (!raw) return;
-      try {
-        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        this.data = Object.assign(createDefaultSave(), parsed);
-        this.data.upgrades = Object.assign(createDefaultSave().upgrades, parsed.upgrades || {});
-        this.data.stats = Object.assign(createDefaultSave().stats, parsed.stats || {});
-        if (!Array.isArray(this.data.unlockedBalls) || !this.data.unlockedBalls.includes('classic')) {
-          this.data.unlockedBalls = ['classic'];
-        }
-        if (!this.data.equippedBall) this.data.equippedBall = 'classic';
-      } catch (_) {}
+      if (raw) {
+        try {
+          const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+          this.data = Object.assign(createDefaultSave(), parsed);
+          this.data.upgrades = Object.assign(createDefaultSave().upgrades, parsed.upgrades || {});
+          this.data.stats = Object.assign(createDefaultSave().stats, parsed.stats || {});
+          if (!Array.isArray(this.data.unlockedBalls) || !this.data.unlockedBalls.includes('classic')) {
+            this.data.unlockedBalls = ['classic'];
+          }
+          if (!this.data.equippedBall) this.data.equippedBall = 'classic';
+        } catch (_) {}
+      }
+
+      // 本地测试环境 (localhost / 127.0.0.1) 自动解锁全部 50 关，方便测试，不影响微信/抖音正式线上包
+      const isLocalDev =
+        typeof window !== 'undefined' &&
+        window.location &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+      if (isLocalDev && Config && Config.STAGES) {
+        this.data.highestStage = Config.STAGES.length;
+      }
     }
 
     save() {
