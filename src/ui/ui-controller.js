@@ -49,6 +49,13 @@
         homeStageTip: $('home-stage-tip'),
         btnStagePrev: $('btn-stage-prev'),
         btnStageNext: $('btn-stage-next'),
+        btnOpenStages: $('btn-open-stages'),
+        stageOverlay: $('stage-overlay'),
+        stageProgressPill: $('stage-progress-pill'),
+        stageZoneTabs: $('stage-zone-tabs'),
+        stageCardGrid: $('stage-card-grid'),
+        btnCloseStages: $('btn-close-stages'),
+        btnStageGo: $('btn-stage-go'),
         btnPlay: $('btn-play'),
         btnOpenTech: $('btn-open-tech'),
         btnOpenBalls: $('btn-open-balls'),
@@ -212,6 +219,25 @@
           this.toast('通关当前关卡后解锁下一关');
         }
       };
+
+      if (this.el.btnOpenStages) {
+        this.el.btnOpenStages.onclick = () => {
+          const zIdx = Math.floor((this.meta.data.selectedStage - 1) / 10);
+          this.openStagePicker(zIdx);
+        };
+      }
+      if (this.el.btnCloseStages) {
+        this.el.btnCloseStages.onclick = () => {
+          this.el.stageOverlay.classList.remove('show');
+          this.renderHome();
+        };
+      }
+      if (this.el.btnStageGo) {
+        this.el.btnStageGo.onclick = () => {
+          this.el.stageOverlay.classList.remove('show');
+          this.el.btnPlay.onclick();
+        };
+      }
 
       this.el.btnPlay.onclick = () => {
         Bridge.vibrate('medium');
@@ -390,7 +416,7 @@
       this.el.metaGems.textContent = this.meta.data.gems;
       this.el.metaAdFree.style.display = this.meta.data.adFree ? 'inline-block' : 'none';
       this.el.homeStageName.textContent = `第 ${stageDef.stage} 关 · ${stageDef.name}`;
-      this.el.homeStageTip.textContent = `最高进度：第 ${this.meta.data.highestStage} 关 / 共 ${Config.STAGES.length} 关`;
+      this.el.homeStageTip.textContent = `点击选关 · 已解锁 ${this.meta.data.highestStage}/${Config.STAGES.length} 关 ▾`;
       // 大厅实景同步城墙与左右炮塔预览外观
       if (this.sim.phase === 'HOME') {
         const b = this.meta.getBonuses();
@@ -512,6 +538,100 @@
         };
         this.el.levelupCards.appendChild(div);
       });
+    }
+
+    openStagePicker(zoneIdx) {
+      this._stageZone = Math.max(0, Math.min(4, zoneIdx || 0));
+      this.renderStagePicker();
+      this.el.stageOverlay.classList.add('show');
+    }
+
+    renderStagePicker() {
+      const Config = root.IronBastion.Config;
+      const zoneLabels = ['1-10街头', '11-20电音', '21-30明星', '31-40巡演', '41-50宇宙'];
+      const zoneTints = [
+        'linear-gradient(135deg, rgba(249,115,22,0.28), rgba(15,23,42,0.62))',
+        'linear-gradient(135deg, rgba(168,85,247,0.45), rgba(15,23,42,0.72))',
+        'linear-gradient(135deg, rgba(234,179,8,0.38), rgba(15,23,42,0.68))',
+        'linear-gradient(135deg, rgba(56,189,248,0.4), rgba(15,23,42,0.7))',
+        'linear-gradient(135deg, rgba(99,102,241,0.5), rgba(9,9,26,0.78))'
+      ];
+      const spriteMap = {
+        mini_baller: './assets/enemy_runner.png',
+        mini_singer: './assets/enemy_hazmat.png',
+        mini_dancer: './assets/enemy_runner.png',
+        mini_suspender: './assets/enemy_brute.png',
+        boss: './assets/enemy_boss.png'
+      };
+
+      if (this.el.stageProgressPill) {
+        this.el.stageProgressPill.textContent = `已解锁 ${this.meta.data.highestStage}/${Config.STAGES.length}`;
+      }
+      if (this.el.btnStageGo) {
+        this.el.btnStageGo.textContent = `立即出击 第 ${this.meta.data.selectedStage} 关`;
+      }
+
+      // 渲染 5 个赛区 Tab
+      this.el.stageZoneTabs.innerHTML = '';
+      zoneLabels.forEach((lbl, idx) => {
+        const b = document.createElement('button');
+        b.className = 'zone-tab' + (idx === this._stageZone ? ' active' : '');
+        b.textContent = lbl;
+        b.onclick = () => {
+          this._stageZone = idx;
+          this.renderStagePicker();
+        };
+        this.el.stageZoneTabs.appendChild(b);
+      });
+
+      // 渲染当前赛区的 10 张图文关卡卡片
+      const grid = this.el.stageCardGrid;
+      grid.innerHTML = '';
+      const start = this._stageZone * 10;
+      const slice = Config.STAGES.slice(start, start + 10);
+
+      for (const st of slice) {
+        const locked = st.stage > this.meta.data.highestStage;
+        const selected = st.stage === this.meta.data.selectedStage;
+        const lastWave = st.waves[st.waves.length - 1] || {};
+        const bossImg = spriteMap[lastWave.bossType] || './assets/enemy_boss.png';
+        const shortVenue = st.name.split(' · ')[1] || st.name;
+
+        const card = document.createElement('div');
+        card.className =
+          'stage-card' +
+          (st.isMegaStage ? ' mega' : '') +
+          (selected ? ' selected' : '') +
+          (locked ? ' locked' : '');
+
+        card.innerHTML = `
+          <div class="stage-cover">
+            <div class="stage-cover-tint" style="background:${zoneTints[this._stageZone]};"></div>
+            <img class="stage-cover-boss" src="${bossImg}" alt="boss" />
+            <span class="stage-num-badge">第 ${st.stage} 关</span>
+            ${st.isMegaStage ? '<span class="stage-boss-badge">大BOSS</span>' : ''}
+          </div>
+          <div class="stage-meta">
+            <div class="stage-meta-title">${shortVenue.replace('（大BOSS）', '')}</div>
+            <div class="stage-meta-reward">
+              <span>+${st.clearRewardGold}金 · +${st.clearRewardGems}钻</span>
+              <span style="color:${locked ? '#94a3b8' : selected ? '#4ade80' : '#38bdf8'};">${locked ? '未解锁' : selected ? '已选中' : '选择'}</span>
+            </div>
+          </div>
+        `;
+
+        card.onclick = () => {
+          if (locked) {
+            this.toast('通关前置关卡后解锁');
+            return;
+          }
+          this.meta.data.selectedStage = st.stage;
+          this.meta.save();
+          this.renderStagePicker();
+          this.renderHome();
+        };
+        grid.appendChild(card);
+      }
     }
 
     openArmoryTab(tab) {

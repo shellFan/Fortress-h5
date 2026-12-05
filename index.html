@@ -28,9 +28,9 @@
         <div class="game-sub" id="home-sub">潮酷篮球防线 · 满屏技能割草</div>
         <div class="stage-banner">
           <button id="btn-stage-prev" class="stage-arrow">◀</button>
-          <div>
+          <div id="btn-open-stages" class="stage-banner-trigger" title="点击打开全部 50 关图文地图">
             <div id="home-stage-name" style="font-size:15px;font-weight:900;">第 1 关 · 街头半场热身</div>
-            <div id="home-stage-tip" style="font-size:11px;color:#cbd5e1;margin-top:2px;">最高进度：第 1 关 / 共 5 关</div>
+            <div id="home-stage-tip" style="font-size:11px;color:#fde047;margin-top:2px;">点击选择全部 50 关 ▾</div>
           </div>
           <button id="btn-stage-next" class="stage-arrow">▶</button>
         </div>
@@ -151,6 +151,28 @@
 
         <div class="sheet-foot">
           <button id="btn-close-tech" class="g-btn primary" style="width:100%;">返回球场</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 50 关赛区图文卡片选关弹窗 -->
+    <div id="stage-overlay" class="overlay">
+      <div class="upgrade-sheet">
+        <div class="sheet-top">
+          <div class="sheet-title-row">
+            <h2 class="sheet-title">赛区关卡地图（50关）</h2>
+            <span class="res-pill" id="stage-progress-pill" style="font-size:11px;">已解锁 50/50</span>
+          </div>
+          <div id="stage-zone-tabs" class="zone-tabs"></div>
+        </div>
+
+        <div class="sheet-body">
+          <div id="stage-card-grid" class="stage-card-grid"></div>
+        </div>
+
+        <div class="sheet-foot" style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
+          <button id="btn-close-stages" class="g-btn secondary">返回</button>
+          <button id="btn-stage-go" class="g-btn primary">立即出击第 1 关</button>
         </div>
       </div>
     </div>
